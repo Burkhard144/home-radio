@@ -36,7 +36,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
- * WoMo Radio – Fernbedienung fürs Radio.
+ * Home Radio – Fernbedienung fürs Radio.
  * Die Oberfläche liegt in assets/index.html. Hier werden der IR-Sender und
  * die WLAN-Schnittstelle des Radios (AirMusic / Magic-Plattform) angesteuert.
  */
@@ -109,6 +109,11 @@ public class MainActivity extends Activity {
     }
 
     private static HttpResult httpGet(String url, int timeoutMs) {
+        return httpGet(url, timeoutMs, true);
+    }
+
+    /** radioAuth = true: mit den Zugangsdaten des Radios; false: normale Internet-Anfrage (z. B. Senderdatenbank). */
+    private static HttpResult httpGet(String url, int timeoutMs, boolean radioAuth) {
         HttpResult r = new HttpResult();
         HttpURLConnection c = null;
         try {
@@ -117,8 +122,14 @@ public class MainActivity extends Activity {
             c.setReadTimeout(timeoutMs);
             c.setUseCaches(false);
             c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("Authorization", "Basic " + RADIO_AUTH);
-            c.setRequestProperty("Connection", "close");
+            if (radioAuth) {
+                c.setRequestProperty("Authorization", "Basic " + RADIO_AUTH);
+                c.setRequestProperty("Connection", "close");
+            } else {
+                c.setInstanceFollowRedirects(true);
+                c.setRequestProperty("User-Agent", "HomeRadio/1.0 (Android)");
+                c.setRequestProperty("Accept", "application/json");
+            }
             r.code = c.getResponseCode();
             InputStream in = r.code >= 400 ? c.getErrorStream() : c.getInputStream();
             if (in != null) {
@@ -306,6 +317,25 @@ public class MainActivity extends Activity {
                 HttpResult r = httpGet(url, Math.max(500, timeoutMs));
                 callJs("window.__httpDone && window.__httpDone(" + id + "," + r.code + "," + JSONObject.quote(r.body) + ")");
             }, "radio-http").start();
+        }
+
+        /** Normale Internet-Anfrage (Senderdatenbank); Antwort über window.__httpDone(id, code, text). */
+        @JavascriptInterface
+        public void webGet(final int id, final String url, final int timeoutMs) {
+            new Thread(() -> {
+                HttpResult r = httpGet(url, Math.max(1000, timeoutMs), false);
+                callJs("window.__httpDone && window.__httpDone(" + id + "," + r.code + "," + JSONObject.quote(r.body) + ")");
+            }, "web-http").start();
+        }
+
+        /** Versionsnummer der App, z. B. 1.0.6 */
+        @JavascriptInterface
+        public String appVersion() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception e) {
+                return "";
+            }
         }
 
         /** Sucht im eigenen WLAN nach AirMusic-Radios; Ergebnis über window.__scanDone(id, json). */

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>WoMo Radio</title>
+<title>Home Radio</title>
 <style>
 :root{
   --b1:#9AD4FF; --b2:#4DB0FA; --b3:#2490EC;
@@ -197,13 +197,33 @@ body.mode-net .ir-key{visibility:hidden}
 .found{display:grid;gap:12px;margin-top:12px}
 .found .btn{min-height:64px;font-size:16px}
 .found .btn small{font-weight:500;opacity:.9}
+
+.favs.editing{grid-template-columns:1fr}
+.favs .btn .fnm{display:block;word-break:break-word}
+.favrow{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid rgba(31,127,219,.12)}
+.favrow:last-child{border-bottom:none}
+.favrow .fn{font-size:12px;font-weight:800;opacity:.6;width:20px;text-align:center}
+.favrow .fnm{flex:1;min-width:0;font-weight:700;font-size:15px;word-break:break-word}
+.favrow .fnm small{display:block;font-weight:500;font-size:11.5px;opacity:.7}
+.favfoot{margin-top:14px}
+.favfoot .sbtn{width:100%;padding:13px;font-size:15px}
+.searchrow{display:flex;gap:10px;align-items:center}
+.searchrow input{flex:1}
+.searchrow .sbtn{padding:12px 14px;font-size:15px}
+.chip.tog{cursor:pointer}
+.strow{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid rgba(31,127,219,.12)}
+.strow:last-child{border-bottom:none}
+.strow .stx{flex:1;min-width:0}
+.strow .stx b{display:block;font-size:15px;word-break:break-word}
+.strow .stx small{display:block;font-size:12px;opacity:.75;margin-top:2px;word-break:break-word}
+.strow .sbtn.done{opacity:.6}
 </style>
 </head>
 <body>
 
 <header class="top">
   <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l9-5"/><rect x="3" y="8" width="18" height="13" rx="3"/><circle cx="8.5" cy="14.5" r="3"/><path d="M14 12.5h4M14 16.5h4"/></svg></div>
-  <div class="ttl"><b>WoMo Radio</b><small id="sub">Majority Pembroke</small></div>
+  <div class="ttl"><b>Home Radio</b><small id="sub">Majority Pembroke</small></div>
   <button class="round" id="btnSettings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 
@@ -240,8 +260,9 @@ body.mode-net .ir-key{visibility:hidden}
   </section>
 
   <section class="card only-net" id="cardFav">
-    <h3>Favoriten im Radio<span class="sp"></span><button class="mini" data-reload="fav">↻</button></h3>
+    <h3>Favoriten im Radio<span class="sp"></span><button class="mini" id="btnFavEdit">✎ Bearbeiten</button><button class="mini" data-reload="fav">↻</button></h3>
     <div class="favs" id="favList"><div class="empty">Wird geladen …</div></div>
+    <div class="favfoot"><button class="sbtn blue" id="btnFind">＋ Sender suchen und speichern</button></div>
   </section>
 
   <section class="card">
@@ -298,6 +319,19 @@ body.mode-net .ir-key{visibility:hidden}
   <div class="body"><div class="card" id="searchBody"></div></div>
 </div>
 
+<!-- Sendersuche -->
+<div class="sheet" id="sheetFind">
+  <div class="bar"><b>Sender suchen</b><button class="sbtn blue" data-close="sheetFind">Fertig</button></div>
+  <div class="body">
+    <div class="card">
+      <div class="searchrow"><input id="findIn" class="txt" type="search" enterkeyhint="search" placeholder="z. B. Antenne Bayern"><button class="sbtn blue" id="findGo">Suchen</button></div>
+      <div class="chips"><button class="chip tog" id="findDE">nur Deutschland</button><button class="chip tog" id="findTag">nach Musikrichtung</button></div>
+      <p class="hint">Quelle: radio-browser.info, eine freie Senderdatenbank. Gespeicherte Sender landen in den Favoriten im Radio.</p>
+    </div>
+    <div class="card"><div id="findRes"><div class="empty">Gib einen Sendernamen ein – oder schalte „nach Musikrichtung“ ein und suche z. B. „jazz“ oder „schlager“.</div></div></div>
+  </div>
+</div>
+
 <!-- Einrichtungs-Assistent -->
 <div class="sheet" id="sheetWizard">
   <div class="bar"><b>Einrichtung</b><button class="sbtn" id="wizClose">Später</button></div>
@@ -322,7 +356,9 @@ var IRB = window.IR || {
   buzz: function () {},
   myIps: function () { return ''; },
   http: function (id, url) { setTimeout(function () { window.__httpDone(id, 0, 'Vorschau'); }, 150); },
-  scan: function (id) { setTimeout(function () { window.__scanDone(id, JSON.stringify({ found: [], nets: [] })); }, 800); }
+  scan: function (id) { setTimeout(function () { window.__scanDone(id, JSON.stringify({ found: [], nets: [] })); }, 800); },
+  webGet: function (id) { setTimeout(function () { window.__httpDone(id, 0, 'Vorschau'); }, 150); },
+  appVersion: function () { return ''; }
 };
 var HAS_IR = false;
 try { HAS_IR = !!IRB.available(); } catch (e) { HAS_IR = false; }
@@ -528,7 +564,7 @@ function ensureInit(fn) {
     NET.inited = code === 200 && !/FAIL/.test(body);
     if (NET.inited) {
       var cur = tag(body, 'cur_play_name');
-      if (cur) { NET.curName = cur; $('nowStation').textContent = cur; }
+      if (cur) { NET.curName = cur; $('nowStation').textContent = displayName(cur); }
     }
     if (fn) fn(code, body);
   } });
@@ -594,7 +630,7 @@ function showNow(x) {
   var artist = tag(x, 'artist'), song = tag(x, 'song'), vol = tag(x, 'vol'), mute = tag(x, 'mute');
   var state = tag(x, 'status') || SID[sid] || '';
   var playing = sid === '6' || sid === '12';
-  $('nowStation').textContent = name || (sid === '1' ? 'Kein Sender aktiv' : (playing ? 'Wiedergabe' : 'Radio verbunden'));
+  $('nowStation').textContent = name ? displayName(name) : (sid === '1' ? 'Kein Sender aktiv' : (playing ? 'Wiedergabe' : 'Radio verbunden'));
   $('nowTrack').textContent = [artist, song].filter(Boolean).join(' – ');
   $('nowIco').classList.toggle('play', playing);
   var chips = '';
@@ -638,33 +674,203 @@ function loadSources() {
     };
   } });
 }
-function loadFavs() {
-  netReq('/list?id=75&start=1&count=40', { timeout: 6000, done: function (code, body) {
-    var box = $('favList');
-    var list = items(body).filter(function (it) { return it.id && it.name && !/empty/i.test(it.status); });
-    if (code !== 200 || !list.length) {
-      box.innerHTML = '<div class="empty" style="grid-column:1/-1">' + (code === 200
-        ? 'Keine Internetradio-Favoriten gefunden. Du legst sie am Radio oder in der AirMusic-App an, dann hier auf ↻ tippen.'
-        : 'Keine Verbindung zum Radio.') + '</div>';
-      return;
-    }
-    var h = '';
-    list.forEach(function (it, i) {
-      h += '<button class="btn light" data-fav="' + esc(it.id) + '"><span class="fn">' + (i + 1) + '</span>' + esc(it.name) + '</button>';
-    });
-    box.innerHTML = h;
-    var b = box.querySelectorAll('[data-fav]');
-    for (var j = 0; j < b.length; j++) b[j].onclick = function () {
-      var id = this.getAttribute('data-fav'), nm = this.lastChild.textContent;
-      buzz(15); flash('📶 ' + nm);
-      NET.curName = nm; $('nowStation').textContent = nm; $('nowTrack').textContent = '';
-      netReq('/play_stn?id=' + encodeURIComponent(id), { done: function (code2, body2) {
-        if (code2 !== 200 || /FAIL/.test(body2)) flash('⚠ Sender ließ sich nicht starten');
-        schedulePoll(1500);
-      } });
-    };
+/* ---- Favoriten im Radio (Internetradio, Liste 75) ---- */
+var FAVS = [], favEdit = false, favMsg = 'Wird geladen …';
+function displayName(n) { return (S.favAlias && S.favAlias[n]) || n; }
+function loadFavs(fn) {
+  netReq('/list?id=75&start=1&count=99', { timeout: 6000, done: function (code, body) {
+    if (code !== 200) { FAVS = []; favMsg = 'Keine Verbindung zum Radio.'; renderFavs(); if (fn) fn(false); return; }
+    FAVS = items(body).filter(function (it) { return it.id && it.name && !/empty/i.test(it.status); })
+      .map(function (it) { return { id: it.id, name: it.name, idx: parseInt(String(it.id).split('_').pop(), 10) }; });
+    favMsg = 'Noch keine Internetradio-Favoriten. Tippe unten auf „Sender suchen“, um welche zu speichern.';
+    renderFavs();
+    if (fn) fn(true);
   } });
 }
+function renderFavs() {
+  var box = $('favList');
+  box.classList.toggle('editing', favEdit);
+  $('btnFavEdit').textContent = favEdit ? '✓ Fertig' : '✎ Bearbeiten';
+  if (!FAVS.length) { box.innerHTML = '<div class="empty" style="grid-column:1/-1">' + favMsg + '</div>'; return; }
+  var h = '';
+  FAVS.forEach(function (f, i) {
+    var alias = S.favAlias && S.favAlias[f.name];
+    if (favEdit) {
+      h += '<div class="favrow"><span class="fn">' + (i + 1) + '</span><span class="fnm">' + esc(displayName(f.name)) +
+           (alias ? '<small>im Radio: ' + esc(f.name) + '</small>' : '') + '</span>' +
+           '<button class="sbtn" data-ren="' + i + '" aria-label="Umbenennen">✎</button>' +
+           '<button class="sbtn" data-del="' + i + '" aria-label="Löschen">🗑</button></div>';
+    } else {
+      h += '<button class="btn light" data-fav="' + i + '"><span class="fn">' + (i + 1) + '</span><span class="fnm">' + esc(displayName(f.name)) + '</span></button>';
+    }
+  });
+  box.innerHTML = h;
+  var b = box.querySelectorAll('[data-fav]'), i;
+  for (i = 0; i < b.length; i++) b[i].onclick = function () { playFav(FAVS[+this.getAttribute('data-fav')]); };
+  b = box.querySelectorAll('[data-ren]');
+  for (i = 0; i < b.length; i++) b[i].onclick = function () { renameFav(FAVS[+this.getAttribute('data-ren')]); };
+  b = box.querySelectorAll('[data-del]');
+  for (i = 0; i < b.length; i++) b[i].onclick = function () { deleteFav(FAVS[+this.getAttribute('data-del')]); };
+}
+function playFav(f) {
+  if (!f) return;
+  var nm = displayName(f.name);
+  buzz(15); flash('📶 ' + nm);
+  NET.curName = f.name; $('nowStation').textContent = nm; $('nowTrack').textContent = '';
+  netReq('/play_stn?id=' + encodeURIComponent(f.id), { done: function (code2, body2) {
+    if (code2 !== 200 || rejected(body2)) flash('⚠ Sender ließ sich nicht starten');
+    schedulePoll(1500);
+  } });
+}
+function needOnline() {
+  if (NET.online === true) return true;
+  flash('⚠ Radio ist aus – erst einschalten');
+  return false;
+}
+function addStation(name, url, fn) {
+  netReq('/AddRadioStation?name=' + encodeURIComponent(name) + '&url=' + encodeURIComponent(url), { timeout: 8000, done: function (code, body) {
+    fn(code === 200 && !rejected(body), code, body);
+  } });
+}
+function countName(n) { return FAVS.filter(function (x) { return x.name === n; }).length; }
+function deleteFav(f) {
+  if (!f) return;
+  modal({ title: 'Favorit löschen?', text: '„' + esc(displayName(f.name)) + '“ wird aus den Favoriten im Radio gelöscht. Das lässt sich nicht rückgängig machen.',
+    okText: 'Löschen', onOk: function () {
+      if (!needOnline()) return;
+      var before = countName(f.name);
+      netReq('/delfav?item=' + f.idx, { timeout: 6000, done: function (code, body) {
+        if (code !== 200 || rejected(body)) { flash('⚠ Löschen hat nicht geklappt'); return; }
+        loadFavs(function () {
+          if (countName(f.name) < before) {
+            flash('🗑 ' + displayName(f.name) + ' gelöscht');
+            if (!countName(f.name)) { if (S.favAlias) delete S.favAlias[f.name]; if (S.added) delete S.added[f.name]; save(); }
+          } else flash('⚠ Das Radio hat den Favoriten nicht gelöscht');
+        });
+      } });
+    } });
+}
+function renameFav(f) {
+  if (!f) return;
+  var url = S.added && S.added[f.name];
+  modal({ title: 'Favorit umbenennen',
+    text: url ? 'Der neue Name steht danach auch im Display des Radios. Der Sender rutscht dabei ans Ende der Liste.'
+              : 'Diesen Sender hast du nicht über die App gespeichert, deshalb kennt sie seine Stream-Adresse nicht. Der neue Name gilt darum nur hier in der App.',
+    input: 'text', value: displayName(f.name), okText: 'Speichern', onOk: function (v) {
+      v = (v || '').replace(/\s+/g, ' ').trim().substring(0, 40);
+      if (!v || v === displayName(f.name)) return;
+      if (!url) {
+        S.favAlias = S.favAlias || {};
+        if (v === f.name) delete S.favAlias[f.name]; else S.favAlias[f.name] = v;
+        save(); renderFavs(); flash('✓ Name geändert');
+        return;
+      }
+      if (!needOnline()) return;
+      /* erst unter neuem Namen anlegen, dann den alten löschen – so geht nichts verloren */
+      addStation(v, url, function (ok) {
+        if (!ok) { flash('⚠ Umbenennen hat nicht geklappt'); return; }
+        loadFavs(function () {
+          if (!countName(v)) { flash('⚠ Das Radio hat den neuen Namen nicht übernommen'); return; }
+          netReq('/delfav?item=' + f.idx, { timeout: 6000, done: function () {
+            delete S.added[f.name]; S.added[v] = url;
+            if (S.favAlias) delete S.favAlias[f.name];
+            save(); loadFavs(); flash('✓ Umbenannt in ' + v);
+          } });
+        });
+      });
+    } });
+}
+$('btnFavEdit').addEventListener('click', function () { favEdit = !favEdit; renderFavs(); });
+
+/* ---- Sendersuche (radio-browser.info) ---- */
+var RB = ['https://all.api.radio-browser.info', 'https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info',
+          'https://fi1.api.radio-browser.info', 'https://nl1.api.radio-browser.info', 'https://at1.api.radio-browser.info'];
+var FIND = { de: false, tag: false, res: [], server: 0 };
+function webGet(url, timeout, fn) {
+  var id = ++NET.seq;
+  var t = setTimeout(function () { if (NET.cbs[id]) { delete NET.cbs[id]; fn(0, 'timeout'); } }, timeout + 4000);
+  NET.cbs[id] = { fn: fn, t: t };
+  try { IRB.webGet(id, url, timeout); }
+  catch (e) { delete NET.cbs[id]; clearTimeout(t); fn(0, 'bridge'); }
+}
+function rbGet(path, fn) {
+  var tries = 0;
+  (function next() {
+    if (tries >= RB.length) { fn(null); return; }
+    var srv = (FIND.server + tries) % RB.length;
+    tries++;
+    webGet(RB[srv] + path, 9000, function (code, body) {
+      if (code === 200) { try { var j = JSON.parse(body); FIND.server = srv; fn(j); return; } catch (e) {} }
+      next();
+    });
+  })();
+}
+function pickUrl(st) {
+  var list = [st.url_resolved, st.url].filter(Boolean);
+  var http = list.filter(function (u) { return /^http:\/\//i.test(u) && !/\.(m3u8?|pls|asx)(\?|$)/i.test(u); });
+  return http[0] || st.url_resolved || st.url || '';
+}
+function openFind() {
+  renderFindChips();
+  openSheet('sheetFind');
+  setTimeout(function () { $('findIn').focus(); }, 150);
+}
+function renderFindChips() {
+  $('findDE').classList.toggle('blue', FIND.de);
+  $('findTag').classList.toggle('blue', FIND.tag);
+  $('findIn').placeholder = FIND.tag ? 'z. B. jazz, schlager, rock' : 'z. B. Antenne Bayern';
+}
+function doFind() {
+  var q = $('findIn').value.trim();
+  if (q.length < 2) { flash('⚠ Bitte mindestens 2 Buchstaben eingeben'); return; }
+  $('findIn').blur();
+  $('findRes').innerHTML = '<div class="spin"></div>';
+  var path = '/json/stations/search?limit=50&hidebroken=true&order=votes&reverse=true&' +
+             (FIND.tag ? 'tag=' : 'name=') + encodeURIComponent(q) + (FIND.de ? '&countrycode=DE' : '');
+  rbGet(path, function (list) {
+    if (!list) { $('findRes').innerHTML = '<div class="empty">Die Senderdatenbank ist nicht erreichbar. Hat das Handy Internet?</div>'; return; }
+    FIND.res = list.filter(function (st) { return st && st.name && (st.url_resolved || st.url); });
+    renderFind();
+  });
+}
+function renderFind() {
+  if (!FIND.res.length) { $('findRes').innerHTML = '<div class="empty">Nichts gefunden. Probier einen kürzeren Namen oder schalte „nur Deutschland“ aus.</div>'; return; }
+  var h = '';
+  FIND.res.forEach(function (st, i) {
+    var name = st.name.replace(/\s+/g, ' ').trim();
+    var info = [st.countrycode, st.codec, st.bitrate ? st.bitrate + ' kbit/s' : '', /^https/i.test(pickUrl(st)) ? 'https' : '',
+                (st.tags || '').split(',').slice(0, 3).join(', ')].filter(Boolean).join(' · ');
+    var saved = FAVS.some(function (f) { return f.name.toLowerCase() === name.substring(0, 40).toLowerCase(); });
+    h += '<div class="strow"><div class="stx"><b>' + esc(name) + '</b><small>' + esc(info) + '</small></div>' +
+         (saved ? '<button class="sbtn done" disabled>✓ Gespeichert</button>' : '<button class="sbtn blue" data-save="' + i + '">＋ Speichern</button>') + '</div>';
+  });
+  $('findRes').innerHTML = h;
+  var b = $('findRes').querySelectorAll('[data-save]');
+  for (var i = 0; i < b.length; i++) b[i].onclick = function () { saveFound(+this.getAttribute('data-save'), this); };
+}
+function saveFound(i, btn) {
+  var st = FIND.res[i];
+  if (!st || !needOnline()) return;
+  var name = st.name.replace(/\s+/g, ' ').trim().substring(0, 40), url = pickUrl(st);
+  btn.disabled = true; btn.textContent = '…';
+  addStation(name, url, function (ok, code, body) {
+    if (!ok) {
+      btn.disabled = false; btn.textContent = '＋ Speichern';
+      flash('⚠ ' + (code === 200 ? 'Das Radio hat den Sender abgelehnt' : errText(code, body)));
+      return;
+    }
+    S.added = S.added || {}; S.added[name] = url; save();
+    btn.textContent = '✓ Gespeichert'; btn.classList.remove('blue'); btn.classList.add('done');
+    flash('✓ ' + name + ' gespeichert');
+    if (st.stationuuid) rbGet('/json/url/' + encodeURIComponent(st.stationuuid), function () {}); // zählt den Sender bei radio-browser.info
+    loadFavs();
+  });
+}
+$('btnFind').addEventListener('click', openFind);
+$('findGo').addEventListener('click', doFind);
+$('findIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doFind(); } });
+$('findDE').addEventListener('click', function () { FIND.de = !FIND.de; renderFindChips(); if ($('findIn').value.trim().length > 1) doFind(); });
+$('findTag').addEventListener('click', function () { FIND.tag = !FIND.tag; renderFindChips(); if ($('findIn').value.trim().length > 1) doFind(); });
 var rel = document.querySelectorAll('[data-reload]');
 for (var ri = 0; ri < rel.length; ri++) rel[ri].addEventListener('click', function () {
   if (this.getAttribute('data-reload') === 'src') loadSources(); else loadFavs();
@@ -867,6 +1073,8 @@ function setConn(c) {
 window.onBack = function () {
   if ($('modal').classList.contains('open')) { closeModal(); return true; }
   if (isOpen('sheetSearch')) { closeSheet('sheetSearch'); afterChange(); return true; }
+  if (isOpen('sheetFind')) { closeSheet('sheetFind'); return true; }
+  if (favEdit) { favEdit = false; renderFavs(); return true; }
   if (isOpen('sheetWizard')) { finishWizard(); return true; }
   if (isOpen('sheetSettings')) { closeSheet('sheetSettings'); afterChange(); return true; }
   if (editNames) { $('btnEditNames').click(); return true; }
@@ -1096,7 +1304,7 @@ function runDiag() {
   var res = [];
   $('searchTitle').textContent = 'Verbindung prüfen';
   function render(done) {
-    var h = '<p>Handy: <b>' + esc(myIps() || '–') + '</b><br>Radio: <b>' + esc(S.ip) + '</b><br>App-Version: <b>1.0.5</b> · http erlaubt: <b>' + (clear ? 'ja' : 'nein') + '</b></p>';
+    var h = '<p>Handy: <b>' + esc(myIps() || '–') + '</b><br>Radio: <b>' + esc(S.ip) + '</b><br>App-Version: <b>' + esc((IRB.appVersion && IRB.appVersion()) || '–') + '</b> · http erlaubt: <b>' + (clear ? 'ja' : 'nein') + '</b></p>';
     DIAG.forEach(function (d, i) {
       var r = res[i];
       h += '<div class="krow"><div class="kl">' + (r ? (r.code === 200 ? '✅ ' : '❌ ') : '⏳ ') + esc(d[0]) +

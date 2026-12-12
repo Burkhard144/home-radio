@@ -421,8 +421,8 @@ function baseStatus() {
   $('sub').textContent = 'Majority Pembroke · ' + (isNet() ? 'WLAN' : 'Infrarot');
   if (isNet()) {
     if (!S.ip) return setStatus('Noch kein Radio verbunden · hier antippen', true);
-    if (NET.online === false) return setStatus('Radio nicht erreichbar · hier antippen', true);
-    return setStatus((NET.online ? 'Verbunden · ' : 'WLAN · ') + (S.netName || 'Radio') + ' · ' + S.ip, false);
+    if (NET.online === false) return setStatus('Radio aus oder nicht erreichbar', true);
+    return setStatus((NET.online ? 'Verbunden · ' : 'Verbinde … · ') + S.ip, false);
   }
   if (PREVIEW) return setStatus('Vorschau im Browser – hier wird nichts gesendet', true);
   if (!HAS_IR) return setStatus('Kein Infrarot-Sender gefunden', true);
@@ -437,8 +437,16 @@ function flash(text) {
   statusTimer = setTimeout(baseStatus, 1500);
 }
 $('status').addEventListener('click', function () {
-  if (isNet() && (!S.ip || NET.online === false)) startNetWizard('nstart');
+  if (isNet() && !S.ip) startNetWizard('nstart');
+  else if (isNet() && NET.online === false) explainOff();
 });
+function explainOff() {
+  modal({ title: 'Radio aus oder im Standby',
+    text: 'Im Standby schaltet das Pembroke sein WLAN ab. <b>Einschalten</b> geht deshalb nur mit der Fernbedienung oder der Taste am Radio. ' +
+          'Sobald es läuft, verbindet sich die App von selbst. Ausschalten, Lautstärke und Sender gehen dann über die App.',
+    cancelText: 'Radio neu suchen', okText: 'OK' });
+  $('dlgNo').onclick = function () { closeModal(); startNetWizard('nstart'); };
+}
 
 /* ================= Infrarot senden ================= */
 function frameCsv(cmd, addr, sub) {
@@ -453,7 +461,7 @@ function sendOnce(cmd, addr, sub) {
 
 /* ================= WLAN: Anfragen ans Radio ================= */
 /* Das Radio verträgt nur eine Anfrage zur Zeit – daher eine Warteschlange mit Pause dazwischen. */
-var NET = { seq: 0, cbs: {}, q: [], busy: false, gap: 500, online: null, fails: 0, hold: null, inited: false };
+var NET = { seq: 0, cbs: {}, q: [], busy: false, gap: 500, online: null, fails: 0, hold: null, inited: false, curName: '', wasOffline: false };
 window.__httpDone = function (id, code, body) {
   var cb = NET.cbs[id];
   if (!cb) return;
@@ -490,9 +498,13 @@ function pump() {
     if (code === 200) {
       NET.fails = 0;
       if (NET.online !== true) { NET.online = true; baseStatus(); }
+      if (NET.wasOffline) {
+        NET.wasOffline = false;
+        setTimeout(function () { ensureInit(); loadSources(); loadFavs(); }, 0);
+      }
     } else {
       NET.fails++;
-      if (NET.fails >= 2 && NET.online !== false) { NET.online = false; baseStatus(); showOffline(); }
+      if (NET.fails >= 2 && NET.online !== false) { NET.online = false; NET.wasOffline = true; NET.inited = false; baseStatus(); showOffline(); }
     }
     try { if (it.done) it.done(code, body); } catch (e) {}
     setTimeout(function () { NET.busy = false; pump(); }, NET.gap);
@@ -502,9 +514,16 @@ function pump() {
 function ensureInit(fn) {
   netReq('/init?language=de', { timeout: 6000, done: function (code, body) {
     NET.inited = code === 200 && !/FAIL/.test(body);
+    if (NET.inited) {
+      var cur = tag(body, 'cur_play_name');
+      if (cur) { NET.curName = cur; $('nowStation').textContent = cur; }
+    }
     if (fn) fn(code, body);
   } });
 }
+/* Nach einem Senderwechsel den neuen Namen holen (das Radio meldet ihn bei der Anmeldung) */
+var nameTimer = null;
+function refreshNameSoon() { clearTimeout(nameTimer); nameTimer = setTimeout(function () { ensureInit(); }, 2500); }
 function rejected(body) { return /FAIL|INVALID_CMD/i.test(body || ''); }
 function errText(code, body) {
   if (code === 200) return rejected(body) ? 'Radio lehnt den Befehl ab (' + esc(String(body).replace(/<[^>]+>/g, ' ').trim().substring(0, 60)) + ')' : 'OK';
@@ -553,15 +572,12 @@ function poll() {
   clearTimeout(pollTimer);
   pollTimer = setTimeout(poll, 5000);
   if (!isNet() || !S.ip || document.hidden) return;
-  netReq('/playinfo', { poll: true, timeout: 3500, done: function (code, body) {
+  netReq('/background_play_status', { poll: true, timeout: 3500, done: function (code, body) {
     if (code === 200 && /<sid>|<vol>/i.test(body)) showNow(body);
-    else if (code === 200) {
-      netReq('/background_play_status', { timeout: 3500, done: function (c2, b2) { if (c2 === 200) showNow(b2); } });
-    }
   } });
 }
 function showNow(x) {
-  var sid = tag(x, 'sid'), name = tag(x, 'name') || tag(x, 'station_info');
+  var sid = tag(x, 'sid'), name = tag(x, 'name') || tag(x, 'station_info') || NET.curName;
   var artist = tag(x, 'artist'), song = tag(x, 'song'), vol = tag(x, 'vol'), mute = tag(x, 'mute');
   var state = tag(x, 'status') || SID[sid] || '';
   var playing = sid === '6' || sid === '12';
@@ -575,8 +591,8 @@ function showNow(x) {
   $('nowChips').innerHTML = chips;
 }
 function showOffline() {
-  $('nowStation').textContent = 'Radio nicht erreichbar';
-  $('nowTrack').textContent = 'Ist es eingeschaltet oder im Standby? Ist das Handy im selben WLAN?';
+  $('nowStation').textContent = 'Radio aus oder im Standby';
+  $('nowTrack').textContent = 'Im Standby ist sein WLAN aus. Mit der Fernbedienung einschalten – die App verbindet sich dann von selbst.';
   $('nowIco').classList.remove('play');
   $('nowChips').innerHTML = '<button class="sbtn blue" id="btnRescan">Radio neu suchen</button><button class="sbtn" id="btnDiag">Verbindung prüfen</button>';
   $('btnRescan').onclick = function () { startNetWizard('nstart'); };
@@ -602,7 +618,7 @@ function loadSources() {
     for (var i = 0; i < b.length; i++) b[i].onclick = function () {
       var id = this.getAttribute('data-src'), nm = this.textContent;
       buzz(15); flash('📶 ' + nm);
-      netReq('/gochild?id=' + encodeURIComponent(id), { done: function () { schedulePoll(1500); } });
+      netReq('/gochild?id=' + encodeURIComponent(id), { done: function () { schedulePoll(1500); refreshNameSoon(); } });
     };
   } });
 }
@@ -625,6 +641,7 @@ function loadFavs() {
     for (var j = 0; j < b.length; j++) b[j].onclick = function () {
       var id = this.getAttribute('data-fav'), nm = this.lastChild.textContent;
       buzz(15); flash('📶 ' + nm);
+      NET.curName = nm; $('nowStation').textContent = nm; $('nowTrack').textContent = '';
       netReq('/play_stn?id=' + encodeURIComponent(id), { done: function (code2, body2) {
         if (code2 !== 200 || /FAIL/.test(body2)) flash('⚠ Sender ließ sich nicht starten');
         schedulePoll(1500);
@@ -647,9 +664,10 @@ function connectNet() {
       var cur = tag(body, 'cur_play_name');
       if (cur) $('nowStation').textContent = cur;
     }
-    schedulePoll(50);
+    netReq('/background_play_status', { timeout: 3500, done: function (c, b) { if (c === 200 && /<sid>|<vol>/i.test(b)) showNow(b); } });
     loadSources();
     loadFavs();
+    schedulePoll(5000);
   });
 }
 document.addEventListener('visibilitychange', function () { if (!document.hidden && isNet()) schedulePoll(100); });
@@ -673,8 +691,13 @@ function pressKeyNet(k) {
   var num = NETKEYS[k];
   if (num == null) return false;
   if (!S.ip) { startNetWizard('nstart'); return false; }
+  if (NET.online === false) {
+    if (k === 'power') explainOff(); else flash('⚠ Radio ist aus – erst mit der Fernbedienung einschalten');
+    return false;
+  }
   buzz(15);
   flash('📶 ' + keyLabel(k));
+  if (/^(prev|next|ok|mode|d\d)$/.test(k)) refreshNameSoon();
   if (k === 'volup' || k === 'voldown') {
     var h = NET.hold = { k: k };
     (function again() { netKey(num, KEYS[k], function (code) { if (NET.hold === h && code === 200) again(); }); })();
@@ -842,13 +865,13 @@ function renderSettings() {
 
   if (isNet()) {
     h += '<div class="card"><h3>WLAN</h3>' +
-      '<div class="field"><label for="f_ip">Adresse des Radios<small>' + esc(S.netName || 'steht im Radio unter Internetinformationen') + '</small></label>' +
+      '<div class="field"><label for="f_ip">Adresse des Radios<small>steht im Radio unter Internetinformationen</small></label>' +
       '<input class="num" id="f_ip" type="text" inputmode="decimal" style="width:150px" value="' + esc(S.ip) + '" placeholder="192.168.…"></div>' +
       '<div class="row r2" style="margin-top:12px"><button class="sbtn blue" id="setScan" style="padding:12px">Radio suchen</button>' +
       '<button class="sbtn" id="setTest" style="padding:12px">Verbindung testen</button></div>' +
       '<p class="hint">Handy: ' + esc(myIps() || 'keine WLAN-Adresse') + '. Handy und Radio müssen im selben WLAN sein.</p></div>';
     h += '<div class="card"><h3>Tipps</h3><ul>' +
-      '<li>Das Radio muss eingeschaltet oder im Standby sein – nicht hinten am Schalter aus.</li>' +
+      '<li>Im Standby schaltet das Radio sein WLAN ab. Einschalten also mit der Fernbedienung oder am Gerät – danach geht alles über die App.</li>' +
       '<li>Nutze die AirMusic-App nicht gleichzeitig – das Radio verträgt nur eine Steuerung auf einmal.</li>' +
       '<li>Im Wohnmobil ist es ein anderes WLAN als zu Hause: einfach „Radio suchen“ tippen.</li></ul></div>';
   } else {
@@ -1035,8 +1058,7 @@ var DIAG = [
   ['Anmelden (init)', '/init?language=de'],
   ['Status', '/background_play_status'],
   ['Wiedergabe', '/playinfo'],
-  ['Gerätename', '/irdevice.xml'],
-  ['Status über Port 8080', ':8080/playinfo']
+  ['Gerätename', '/irdevice.xml']
 ];
 function runDiag() {
   if (!S.ip) { flash('⚠ Erst eine Adresse eingeben oder suchen'); return; }
@@ -1045,7 +1067,7 @@ function runDiag() {
   var res = [];
   $('searchTitle').textContent = 'Verbindung prüfen';
   function render(done) {
-    var h = '<p>Handy: <b>' + esc(myIps() || '–') + '</b><br>Radio: <b>' + esc(S.ip) + '</b><br>App-Version: <b>1.0.3</b> · http erlaubt: <b>' + (clear ? 'ja' : 'nein') + '</b></p>';
+    var h = '<p>Handy: <b>' + esc(myIps() || '–') + '</b><br>Radio: <b>' + esc(S.ip) + '</b><br>App-Version: <b>1.0.4</b> · http erlaubt: <b>' + (clear ? 'ja' : 'nein') + '</b></p>';
     DIAG.forEach(function (d, i) {
       var r = res[i];
       h += '<div class="krow"><div class="kl">' + (r ? (r.code === 200 ? '✅ ' : '❌ ') : '⏳ ') + esc(d[0]) +
@@ -1120,7 +1142,7 @@ function renderWizard() {
   if (s === 'nstart') {
     h = bar(0) + '<h2>Radio über WLAN verbinden</h2>' +
       '<p>Dein <b>Majority Pembroke</b> lässt sich übers WLAN steuern – so wie mit der AirMusic-App. Das klappt aus jeder Richtung, ohne zu zielen.</p><ul>' +
-      '<li>Radio eingeschaltet oder im Standby.</li>' +
+      '<li>Radio <b>eingeschaltet</b> (mit Fernbedienung oder am Gerät) – im Standby ist sein WLAN aus.</li>' +
       '<li>Handy im <b>selben WLAN</b> wie das Radio.</li>' +
       '<li>AirMusic-App bitte schließen, solange du diese App nutzt.</li></ul>' +
       '<div class="stack"><button class="btn" data-w="scan">Radio suchen</button>' +
@@ -1138,19 +1160,19 @@ function renderWizard() {
     } else {
       h = bar(1) + '<h2>Kein Radio gefunden</h2>' +
         '<div class="warnbox">Im WLAN ' + esc(W.nets.length ? W.nets.join(', ') : '(keins – ist das Handy mit einem WLAN verbunden?)') + ' hat kein Radio geantwortet.</div><ul>' +
-        '<li>Ist das Radio an oder im Standby und im WLAN? (Im Radio unter Internetinformationen steht seine Adresse.)</li>' +
+        '<li>Ist das Radio <b>eingeschaltet</b>? Im Standby ist sein WLAN aus und es wird nicht gefunden.</li>' +
         '<li>Ist das Handy im selben WLAN – nicht nur mobile Daten?</li></ul>';
     }
     h += '<div class="stack"><button class="btn light" data-w="scan">Nochmal suchen</button>' +
          '<button class="btn light" data-w="manual">Adresse selbst eingeben</button>' +
          (S.ip ? '<button class="btn light" data-w="diag">Verbindung zu ' + esc(S.ip) + ' prüfen</button>' : '') + '</div>';
   } else if (s === 'ntest') {
-    h = bar(2) + '<h2>Test: Ein/Aus</h2><p>Verbunden mit <b>' + esc(S.netName || 'Radio') + '</b> (' + esc(S.ip) + '). Tippe auf den Knopf und schau aufs Radio.</p>' +
+    h = bar(2) + '<h2>Test: Ausschalten</h2><p>Radio gefunden (' + esc(S.ip) + '). Es muss jetzt laufen. Tippe auf den Knopf – das Radio sollte in den Standby gehen.</p>' +
       '<div class="stack"><button class="btn" data-w="ntestsend" style="min-height:76px">Ein/Aus senden</button></div>';
     if (W.test === 'busy') h += '<div class="spin"></div>';
     else if (W.test === 'fail') h += '<div class="warnbox">Unter ' + esc(S.ip) + ' klappt es nicht:<br><b>' + (W.detail || 'keine Antwort') + '</b></div>' +
       '<div class="stack"><button class="btn" data-w="diag">Verbindung prüfen</button><button class="btn light" data-w="scan">Radio neu suchen</button><button class="btn light" data-w="manual">Adresse ändern</button></div>';
-    else if (W.test === 'ok') h += '<div class="q"><b>Hat sich das Radio ein- oder ausgeschaltet?</b><div class="row r2">' +
+    else if (W.test === 'ok') h += '<div class="q"><b>Ist das Radio in den Standby gegangen?</b><div class="row r2">' +
       '<button class="btn" data-w="go:ndone">Ja</button><button class="btn light" data-w="go:nno">Nein</button></div></div>';
   } else if (s === 'nno') {
     h = bar(2) + '<h2>Hm, nichts passiert?</h2><p>Das Radio hat die Anfrage angenommen. Manchmal braucht es ein paar Sekunden – oder die Adresse gehört zu einem anderen Gerät.</p>' +
@@ -1161,6 +1183,7 @@ function renderWizard() {
       '<li>Oben siehst du, welcher Sender läuft und wie laut es ist.</li>' +
       '<li>Unter <b>Favoriten im Radio</b> stehen deine Internetradio-Sender mit Namen – antippen spielt sie ab.</li>' +
       '<li>Unter <b>Quelle</b> wechselst du direkt zu DAB+, UKW, Bluetooth …</li>' +
+      '<li><b>Einschalten</b> geht nur mit der Fernbedienung oder am Gerät, weil das Radio im Standby kein WLAN hat. Danach verbindet sich die App von selbst.</li>' +
       '<li>Im Wohnmobil ist es ein anderes WLAN: Steht oben „nicht erreichbar“, einfach antippen und neu suchen.</li></ul>' +
       '<div class="stack"><button class="btn" data-w="finish">Zur Fernbedienung</button></div>';
   /* ---- Infrarot ---- */

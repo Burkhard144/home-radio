@@ -166,26 +166,63 @@ input.txt{width:100%}
 .dlg h4{margin:0 0 8px;font-size:18px}
 .dlg p{margin:0 0 12px;line-height:1.45}
 .dlg .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+
+/* ---------- WLAN ---------- */
+body.mode-ir .only-net, body.mode-net .only-ir{display:none !important}
+body.mode-net .ir-key{visibility:hidden}
+.status.click{cursor:pointer}
+.now-head{display:flex;align-items:center;gap:14px}
+.now-ico{width:56px;height:56px;border-radius:18px;flex:none;display:flex;align-items:flex-end;justify-content:center;gap:4px;padding-bottom:14px;
+  background:linear-gradient(180deg,var(--b1),var(--b2) 55%,var(--b3));box-shadow:0 4px 0 var(--edge),inset 0 2px 1px rgba(255,255,255,.7)}
+.now-ico i{display:block;width:6px;height:10px;border-radius:3px;background:#fff;opacity:.95}
+.now-ico.play i{animation:eqb .9s ease-in-out infinite alternate}
+.now-ico.play i:nth-child(2){animation-delay:.3s}.now-ico.play i:nth-child(3){animation-delay:.6s}
+@keyframes eqb{from{height:6px}to{height:26px}}
+.now-txt{flex:1;min-width:0}
+.now .station{font-size:21px;font-weight:800;line-height:1.2;word-break:break-word}
+.now .track{font-size:14px;opacity:.85;margin-top:3px;min-height:17px;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.8);border:1px solid #fff;color:var(--accent);box-shadow:0 2px 0 #A9CFF0}
+.chip.blue{background:linear-gradient(180deg,var(--b1),var(--b2) 55%,var(--b3));color:#fff;box-shadow:0 2px 0 var(--edge);border-color:transparent;text-shadow:0 1px 1px rgba(21,93,166,.4)}
+.chip.warn{color:#9a5b05;background:rgba(255,236,204,.9);box-shadow:0 2px 0 #f3cf8d}
+.srcs{display:flex;flex-wrap:wrap;gap:10px}
+.srcs .sbtn{padding:11px 14px;font-size:14px}
+.favs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.favs .btn{min-height:60px;font-size:14px;padding:8px 10px;text-align:center;line-height:1.25}
+.favs .btn .fn{font-size:11px;opacity:.85}
+.empty{font-size:14px;opacity:.8;margin:2px 4px;line-height:1.45}
+.spin{width:46px;height:46px;border-radius:50%;border:5px solid rgba(31,127,219,.18);border-top-color:var(--b3);animation:sp 1s linear infinite;margin:22px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.found{display:grid;gap:12px;margin-top:12px}
+.found .btn{min-height:64px;font-size:16px}
+.found .btn small{font-weight:500;opacity:.9}
 </style>
 </head>
 <body>
 
 <header class="top">
   <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l9-5"/><rect x="3" y="8" width="18" height="13" rx="3"/><circle cx="8.5" cy="14.5" r="3"/><path d="M14 12.5h4M14 16.5h4"/></svg></div>
-  <div class="ttl"><b>WoMo Radio</b><small>Majority Pembroke · Infrarot</small></div>
+  <div class="ttl"><b>WoMo Radio</b><small id="sub">Majority Pembroke</small></div>
   <button class="round" id="btnSettings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 
-<div class="status" id="status"><span class="dot"></span><span id="statusText">Bereit</span></div>
+<div class="status click" id="status"><span class="dot"></span><span id="statusText">Bereit</span></div>
 
 <main>
+  <section class="card now only-net" id="cardNow">
+    <div class="now-head">
+      <div class="now-ico" id="nowIco"><i></i><i></i><i></i></div>
+      <div class="now-txt"><div class="station" id="nowStation">Verbinde mit dem Radio …</div><div class="track" id="nowTrack"></div></div>
+    </div>
+    <div class="chips" id="nowChips"></div>
+  </section>
   <section class="card">
     <div class="powerrow">
       <button class="btn light" data-k="mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>Stumm</button>
       <button class="btn power" data-k="power" aria-label="Ein/Aus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.6a8 8 0 1 0 11.4 0"/></svg></button>
       <button class="btn light" data-k="mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Modus</button>
     </div>
-    <p class="hint" style="text-align:center;margin-top:10px">Modus wechselt zwischen Internetradio, DAB+, UKW, Bluetooth …</p>
+    <p class="hint only-ir" style="text-align:center;margin-top:10px">Modus wechselt zwischen Internetradio, DAB+, UKW, Bluetooth …</p>
   </section>
 
   <section class="card">
@@ -194,6 +231,16 @@ input.txt{width:100%}
       <button class="btn vol" data-k="voldown"><span class="big">−</span>Leiser</button>
       <button class="btn vol" data-k="volup"><span class="big">+</span>Lauter</button>
     </div>
+  </section>
+
+  <section class="card only-net" id="cardSrc">
+    <h3>Quelle<span class="sp"></span><button class="mini" data-reload="src">↻</button></h3>
+    <div class="srcs" id="srcList"><div class="empty">Wird geladen …</div></div>
+  </section>
+
+  <section class="card only-net" id="cardFav">
+    <h3>Favoriten im Radio<span class="sp"></span><button class="mini" data-reload="fav">↻</button></h3>
+    <div class="favs" id="favList"><div class="empty">Wird geladen …</div></div>
   </section>
 
   <section class="card">
@@ -215,9 +262,9 @@ input.txt{width:100%}
       <button class="btn" data-k="left" aria-label="Links / Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
       <button class="btn okb" data-k="ok">OK</button>
       <button class="btn" data-k="right" aria-label="Rechts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
-      <button class="btn light" data-k="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><small>Info</small></button>
+      <button class="btn light ir-key" data-k="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><small>Info</small></button>
       <button class="btn" data-k="down" aria-label="Runter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-      <button class="btn light" data-k="favadd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5l-2 4.6-5 .7 3.6 3.6-.9 5 4.3-2.3"/><path d="M18 13v8M14 17h8"/></svg><small>Speichern</small></button>
+      <button class="btn light ir-key" data-k="favadd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5l-2 4.6-5 .7 3.6 3.6-.9 5 4.3-2.3"/><path d="M18 13v8M14 17h8"/></svg><small>Speichern</small></button>
     </div>
   </section>
 
@@ -263,7 +310,7 @@ input.txt{width:100%}
 (function () {
 'use strict';
 
-/* ================= Infrarot-Brücke ================= */
+/* ================= Brücke zur Android-App ================= */
 var PREVIEW = !window.IR;
 var IRB = window.IR || {
   available: function () { return false; },
@@ -271,12 +318,15 @@ var IRB = window.IR || {
   send: function (f, p) { console.log('IR send', f, p); return true; },
   holdStart: function (f, a, b, c) { console.log('IR hold', f, a); },
   holdStop: function () {},
-  buzz: function () {}
+  buzz: function () {},
+  myIps: function () { return ''; },
+  http: function (id, url) { setTimeout(function () { window.__httpDone(id, 0, 'Vorschau'); }, 150); },
+  scan: function (id) { setTimeout(function () { window.__scanDone(id, JSON.stringify({ found: [], nets: [] })); }, 800); }
 };
 var HAS_IR = false;
 try { HAS_IR = !!IRB.available(); } catch (e) { HAS_IR = false; }
 
-/* NEC-Protokoll: 9 ms Puls, 4,5 ms Pause, 32 Bit (niedrigstes Bit zuerst), Stoppbit */
+/* ================= Infrarot: NEC-Protokoll ================= */
 function necBits(bytes) {
   var p = [9000, 4500];
   for (var j = 0; j < bytes.length; j++) {
@@ -294,7 +344,7 @@ function necFrame(addr, sub, cmd) {
 }
 var NEC_REPEAT = [9000, 2250, 560];
 
-/* ================= Tasten & Codesätze ================= */
+/* ================= Tasten ================= */
 var KEYS = {
   power: 'Ein/Aus', mute: 'Stumm', mode: 'Modus / Quelle', volup: 'Lauter', voldown: 'Leiser',
   prev: 'Sender zurück', next: 'Sender vor', play: 'Play / Pause', stop: 'Stop',
@@ -311,10 +361,17 @@ var GROUPS = [
   ['Zifferntasten', ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9', 'd0']],
   ['Extras', ['dimmer', 'eq', 'sleep', 'alarm']]
 ];
+
+/* WLAN: Tastennummern der AirMusic-Schnittstelle (wie die Fernbedienung in der AirMusic-App) */
+var NETKEYS = {
+  home: 1, up: 2, down: 3, left: 4, right: 5, ok: 6, power: 7, mute: 8, volup: 9, voldown: 10,
+  alarm: 11, sleep: 12, dimmer: 14, fav: 15, mode: 28, play: 29, stop: 30, next: 31, prev: 32, eq: 106,
+  d0: 17, d1: 18, d2: 19, d3: 20, d4: 21, d5: 22, d6: 23, d7: 24, d8: 25, d9: 26
+};
+
+/* Infrarot-Codesätze (NEC, Adresse 0) von verwandten Internetradios */
 var DIGITS = { d1: 16, d2: 3, d3: 1, d4: 9, d5: 29, d6: 31, d7: 25, d8: 27, d9: 17, d0: 23 };
 function withDigits(o) { for (var k in DIGITS) o[k] = DIGITS[k]; return o; }
-/* Internetradios dieser Bauart (Magic-Plattform, App „AirMusic Control“) senden NEC mit Adresse 0.
-   Variante A entspricht den Ocean-Digital-Radios, Variante B den Hama-Internetradios. */
 var PROFILES = {
   A: { name: 'Variante A', hint: 'wie Ocean Digital', codes: withDigits({
     power: 77, mute: 15, volup: 72, voldown: 5, mode: 13, home: 6, up: 14, down: 26, left: 10, right: 30, ok: 84,
@@ -323,49 +380,66 @@ var PROFILES = {
     power: 77, mute: 15, volup: 76, voldown: 72, mode: 0, home: 6, up: 14, down: 26, left: 18, right: 30, ok: 84,
     play: 4, stop: 5, prev: 22, fav: 28, favadd: 13 }) }
 };
-/* Codes, die bei diesen Fernbedienungen vorkommen – werden bei der Suche zuerst probiert */
 var FAMILY = [77, 15, 72, 76, 5, 13, 0, 6, 14, 26, 10, 18, 30, 84, 28, 22, 64, 4, 24, 21, 2, 7, 8, 11, 12, 19, 20, 65, 66, 67, 68, 69, 70, 71, 73, 74, 75, 78, 79, 80, 81, 82, 83, 85, 86, 87];
 
 /* ================= Speicher ================= */
 var STORE = 'womoradio.v1';
-function defaults() {
-  return { addr: 0, sub: -1, freq: 38000, period: 108, profile: 'A', codes: copy(PROFILES.A.codes), names: {}, setupDone: false };
-}
 function copy(o) { var r = {}; for (var k in o) r[k] = o[k]; return r; }
+function defaults() {
+  return { conn: 'wlan', ip: '', netName: '', addr: 0, sub: -1, freq: 38000, period: 108, profile: 'A',
+           codes: copy(PROFILES.A.codes), names: {}, setupDone: false };
+}
 var S = defaults();
 try {
   var saved = JSON.parse(localStorage.getItem(STORE) || 'null');
   if (saved && typeof saved === 'object') {
-    for (var k in saved) S[k] = saved[k];
+    for (var sk in saved) S[sk] = saved[sk];
     if (!S.codes) S.codes = copy(PROFILES.A.codes);
     if (!S.names) S.names = {};
+    if (!saved.conn) S.conn = 'wlan'; // ab Version 1.0.2: WLAN ist Standard
   }
 } catch (e) {}
 function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
 function codeOf(k) { var c = S.codes[k]; return (typeof c === 'number' && c >= 0 && c <= 255) ? c : null; }
+function isNet() { return S.conn !== 'ir'; }
 
 /* ================= Hilfen ================= */
 function $(id) { return document.getElementById(id); }
-function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function buzz(ms) { try { IRB.buzz(ms || 15); } catch (e) {} }
+function myIps() { try { return IRB.myIps() || ''; } catch (e) { return ''; } }
 
 var statusTimer = null;
-function baseStatus() {
+function setStatus(text, warn) {
   var st = $('status');
   st.classList.remove('flash');
-  if (PREVIEW) { st.classList.add('warn'); $('statusText').textContent = 'Vorschau im Browser – hier wird nichts gesendet'; return; }
-  if (!HAS_IR) { st.classList.add('warn'); $('statusText').textContent = 'Kein Infrarot-Sender gefunden'; return; }
-  st.classList.remove('warn');
-  $('statusText').textContent = 'Infrarot bereit · ' + PROFILES[S.profile === 'B' ? 'B' : 'A'].name + (S.addr ? ' · Adresse ' + S.addr : '');
+  st.classList.toggle('warn', !!warn);
+  $('statusText').textContent = text;
+}
+function baseStatus() {
+  $('sub').textContent = 'Majority Pembroke · ' + (isNet() ? 'WLAN' : 'Infrarot');
+  if (isNet()) {
+    if (!S.ip) return setStatus('Noch kein Radio verbunden · hier antippen', true);
+    if (NET.online === false) return setStatus('Radio nicht erreichbar · hier antippen', true);
+    return setStatus((NET.online ? 'Verbunden · ' : 'WLAN · ') + (S.netName || 'Radio') + ' · ' + S.ip, false);
+  }
+  if (PREVIEW) return setStatus('Vorschau im Browser – hier wird nichts gesendet', true);
+  if (!HAS_IR) return setStatus('Kein Infrarot-Sender gefunden', true);
+  setStatus('Infrarot bereit · ' + PROFILES[S.profile === 'B' ? 'B' : 'A'].name + (S.addr ? ' · Adresse ' + S.addr : ''), false);
 }
 function flash(text) {
   var st = $('status');
   st.classList.add('flash');
+  st.classList.remove('warn');
   $('statusText').textContent = text;
   clearTimeout(statusTimer);
-  statusTimer = setTimeout(baseStatus, 1400);
+  statusTimer = setTimeout(baseStatus, 1500);
 }
+$('status').addEventListener('click', function () {
+  if (isNet() && (!S.ip || NET.online === false)) startNetWizard('nstart');
+});
 
+/* ================= Infrarot senden ================= */
 function frameCsv(cmd, addr, sub) {
   return necFrame(addr == null ? S.addr : addr, sub == null ? S.sub : sub, cmd).join(',');
 }
@@ -376,19 +450,213 @@ function sendOnce(cmd, addr, sub) {
   return ok;
 }
 
+/* ================= WLAN: Anfragen ans Radio ================= */
+/* Das Radio verträgt nur eine Anfrage zur Zeit – daher eine Warteschlange mit Pause dazwischen. */
+var NET = { seq: 0, cbs: {}, q: [], busy: false, gap: 500, online: null, fails: 0, hold: null };
+window.__httpDone = function (id, code, body) {
+  var cb = NET.cbs[id];
+  if (!cb) return;
+  delete NET.cbs[id];
+  clearTimeout(cb.t);
+  cb.fn(code, body || '');
+};
+function rawGet(path, timeout, fn) {
+  var id = ++NET.seq;
+  var t = setTimeout(function () { if (NET.cbs[id]) { delete NET.cbs[id]; fn(0, 'timeout'); } }, timeout + 4000);
+  NET.cbs[id] = { fn: fn, t: t };
+  try { IRB.http(id, 'http://' + S.ip + path, timeout); }
+  catch (e) { delete NET.cbs[id]; clearTimeout(t); fn(0, 'bridge'); }
+}
+function netReq(path, opts) {
+  opts = opts || {};
+  if (!S.ip) { if (opts.done) opts.done(0, ''); return; }
+  var item = { path: path, done: opts.done, poll: !!opts.poll, timeout: opts.timeout || 4000 };
+  if (item.poll) {
+    if (NET.busy || NET.q.length) return;
+    NET.q.push(item);
+  } else {
+    var i = 0;
+    while (i < NET.q.length && !NET.q[i].poll) i++;
+    NET.q.splice(i, 0, item);
+  }
+  pump();
+}
+function pump() {
+  if (NET.busy || !NET.q.length) return;
+  NET.busy = true;
+  var it = NET.q.shift();
+  rawGet(it.path, it.timeout, function (code, body) {
+    if (code === 200) {
+      NET.fails = 0;
+      if (NET.online !== true) { NET.online = true; baseStatus(); }
+    } else {
+      NET.fails++;
+      if (NET.fails >= 2 && NET.online !== false) { NET.online = false; baseStatus(); showOffline(); }
+    }
+    try { if (it.done) it.done(code, body); } catch (e) {}
+    setTimeout(function () { NET.busy = false; pump(); }, NET.gap);
+  });
+}
+function netKey(num, label, after) {
+  netReq('/Sendkey?key=' + num, { done: function (code, body) {
+    if (code !== 200) flash('⚠ Radio nicht erreichbar');
+    else if (/FAIL/.test(body)) flash('⚠ Radio hat „' + label + '“ nicht angenommen');
+    if (after) after(code, body);
+    schedulePoll(900);
+  } });
+}
+
+/* XML-Antworten lesen */
+function unent(s) {
+  return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); })
+          .replace(/&amp;/g, '&');
+}
+function tag(x, n) {
+  var m = x.match(new RegExp('<' + n + '>([\\s\\S]*?)</' + n + '>', 'i'));
+  return m ? unent(m[1]).trim() : '';
+}
+function items(x) {
+  var out = [], re = /<item>([\s\S]*?)<\/item>/gi, m;
+  while ((m = re.exec(x))) out.push({ id: tag(m[1], 'id'), name: tag(m[1], 'name'), status: tag(m[1], 'status') });
+  return out;
+}
+
+/* ================= WLAN: Anzeige „Jetzt läuft“ ================= */
+var SID = { '1': 'Gestoppt / Standby', '2': 'Verbindet …', '5': 'Verbindet …', '6': 'Spielt', '7': 'Beendet', '9': 'Pause', '12': 'Spielt Datei', '14': 'Sender nicht erreichbar' };
+var pollTimer = null;
+function schedulePoll(ms) { clearTimeout(pollTimer); pollTimer = setTimeout(poll, ms); }
+function poll() {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(poll, 5000);
+  if (!isNet() || !S.ip || document.hidden) return;
+  netReq('/playinfo', { poll: true, timeout: 3500, done: function (code, body) {
+    if (code === 200 && /<sid>|<vol>/i.test(body)) showNow(body);
+    else if (code === 200) {
+      netReq('/background_play_status', { timeout: 3500, done: function (c2, b2) { if (c2 === 200) showNow(b2); } });
+    }
+  } });
+}
+function showNow(x) {
+  var sid = tag(x, 'sid'), name = tag(x, 'name') || tag(x, 'station_info');
+  var artist = tag(x, 'artist'), song = tag(x, 'song'), vol = tag(x, 'vol'), mute = tag(x, 'mute');
+  var state = tag(x, 'status') || SID[sid] || '';
+  var playing = sid === '6' || sid === '12';
+  $('nowStation').textContent = name || (sid === '1' ? 'Kein Sender aktiv' : (playing ? 'Wiedergabe' : 'Radio verbunden'));
+  $('nowTrack').textContent = [artist, song].filter(Boolean).join(' – ');
+  $('nowIco').classList.toggle('play', playing);
+  var chips = '';
+  if (mute === '1') chips += '<span class="chip warn">🔇 Stumm</span>';
+  else if (vol !== '') chips += '<span class="chip blue">🔊 Lautstärke ' + esc(vol) + '</span>';
+  if (state) chips += '<span class="chip">' + esc(state) + '</span>';
+  $('nowChips').innerHTML = chips;
+}
+function showOffline() {
+  $('nowStation').textContent = 'Radio nicht erreichbar';
+  $('nowTrack').textContent = 'Ist es eingeschaltet oder im Standby? Ist das Handy im selben WLAN?';
+  $('nowIco').classList.remove('play');
+  $('nowChips').innerHTML = '<button class="sbtn blue" id="btnRescan">Radio neu suchen</button>';
+  $('btnRescan').onclick = function () { startNetWizard('nstart'); };
+}
+
+/* ================= WLAN: Quellen und Favoriten aus dem Radio ================= */
+function loadSources() {
+  netReq('/list?id=1&start=1&count=50', { timeout: 5000, done: function (code, body) {
+    var box = $('srcList');
+    var list = items(body).filter(function (it) {
+      return it.id && it.name && !/konfig|config|einstell|setting|information|system|lang|sprache/i.test(it.name);
+    });
+    if (code !== 200 || !list.length) {
+      box.innerHTML = '<div class="empty">' + (code === 200 ? 'Das Radio hat keine Quellen gemeldet.' : 'Keine Verbindung.') +
+        ' Die Taste „Modus“ oben schaltet trotzdem um.</div>';
+      return;
+    }
+    var h = '';
+    list.forEach(function (it) { h += '<button class="sbtn" data-src="' + esc(it.id) + '">' + esc(it.name) + '</button>'; });
+    box.innerHTML = h;
+    var b = box.querySelectorAll('[data-src]');
+    for (var i = 0; i < b.length; i++) b[i].onclick = function () {
+      var id = this.getAttribute('data-src'), nm = this.textContent;
+      buzz(15); flash('📶 ' + nm);
+      netReq('/gochild?id=' + encodeURIComponent(id), { done: function () { schedulePoll(1500); } });
+    };
+  } });
+}
+function loadFavs() {
+  netReq('/list?id=75&start=1&count=40', { timeout: 6000, done: function (code, body) {
+    var box = $('favList');
+    var list = items(body).filter(function (it) { return it.id && it.name && !/empty/i.test(it.status); });
+    if (code !== 200 || !list.length) {
+      box.innerHTML = '<div class="empty" style="grid-column:1/-1">' + (code === 200
+        ? 'Keine Internetradio-Favoriten gefunden. Du legst sie am Radio oder in der AirMusic-App an, dann hier auf ↻ tippen.'
+        : 'Keine Verbindung zum Radio.') + '</div>';
+      return;
+    }
+    var h = '';
+    list.forEach(function (it, i) {
+      h += '<button class="btn light" data-fav="' + esc(it.id) + '"><span class="fn">' + (i + 1) + '</span>' + esc(it.name) + '</button>';
+    });
+    box.innerHTML = h;
+    var b = box.querySelectorAll('[data-fav]');
+    for (var j = 0; j < b.length; j++) b[j].onclick = function () {
+      var id = this.getAttribute('data-fav'), nm = this.lastChild.textContent;
+      buzz(15); flash('📶 ' + nm);
+      netReq('/play_stn?id=' + encodeURIComponent(id), { done: function (code2, body2) {
+        if (code2 !== 200 || /FAIL/.test(body2)) flash('⚠ Sender ließ sich nicht starten');
+        schedulePoll(1500);
+      } });
+    };
+  } });
+}
+var rel = document.querySelectorAll('[data-reload]');
+for (var ri = 0; ri < rel.length; ri++) rel[ri].addEventListener('click', function () {
+  if (this.getAttribute('data-reload') === 'src') loadSources(); else loadFavs();
+});
+function connectNet() {
+  if (!isNet() || !S.ip) return;
+  NET.online = null; NET.fails = 0;
+  baseStatus();
+  $('nowStation').textContent = 'Verbinde mit dem Radio …';
+  $('nowTrack').textContent = '';
+  schedulePoll(50);
+  setTimeout(loadSources, 300);
+  setTimeout(loadFavs, 600);
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden && isNet()) schedulePoll(100); });
+
 /* ================= Knöpfe der Fernbedienung ================= */
 var editNames = false;
+function keyLabel(k) {
+  if (k.charAt(0) === 'd') { var n = S.names[k]; return 'Speicher ' + k.substring(1) + (n ? ' · ' + n : ''); }
+  return KEYS[k];
+}
 function pressKey(k) {
+  if (isNet()) return pressKeyNet(k);
   var c = codeOf(k);
   if (c == null) { askUnset(k); return false; }
   try { IRB.holdStart(S.freq, frameCsv(c), NEC_REPEAT.join(','), S.period); } catch (e) {}
   buzz(15);
-  var label = KEYS[k];
-  if (k.charAt(0) === 'd') { var n = S.names[k]; label = 'Speicher ' + k.substring(1) + (n ? ' · ' + n : ''); }
-  flash('📡 ' + label);
+  flash('📡 ' + keyLabel(k));
   return true;
 }
-function releaseKey() { try { IRB.holdStop(); } catch (e) {} }
+function pressKeyNet(k) {
+  var num = NETKEYS[k];
+  if (num == null) return false;
+  if (!S.ip) { startNetWizard('nstart'); return false; }
+  buzz(15);
+  flash('📶 ' + keyLabel(k));
+  if (k === 'volup' || k === 'voldown') {
+    var h = NET.hold = { k: k };
+    (function again() { netKey(num, KEYS[k], function (code) { if (NET.hold === h && code === 200) again(); }); })();
+  } else {
+    netKey(num, keyLabel(k));
+  }
+  return true;
+}
+function releaseKey() {
+  NET.hold = null;
+  try { IRB.holdStop(); } catch (e) {}
+}
 
 /* Senden erst nach kurzer Verzögerung – so löst Scrollen über die Knöpfe nichts aus */
 function bindKey(el) {
@@ -429,7 +697,7 @@ function renderPresets() {
   var order = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9', 'd0'];
   for (var i = 0; i < order.length; i++) {
     var k = order[i], n = S.names[k] || '';
-    h += '<button class="btn' + (i % 2 ? '' : '') + '" data-k="' + k + '"><span class="num">' + k.substring(1) + '</span><span class="nm">' + (n ? esc(n) : (editNames ? 'Name…' : '&nbsp;')) + '</span></button>';
+    h += '<button class="btn" data-k="' + k + '"><span class="num">' + k.substring(1) + '</span><span class="nm">' + (n ? esc(n) : (editNames ? 'Name…' : '&nbsp;')) + '</span></button>';
   }
   box.innerHTML = h;
   box.classList.toggle('editing', editNames);
@@ -439,18 +707,18 @@ function renderPresets() {
 }
 function markUnset() {
   var els = document.querySelectorAll('main [data-k]');
-  for (var i = 0; i < els.length; i++) els[i].classList.toggle('unset', codeOf(els[i].getAttribute('data-k')) == null);
+  for (var i = 0; i < els.length; i++) {
+    var k = els[i].getAttribute('data-k');
+    els[i].classList.toggle('unset', isNet() ? NETKEYS[k] == null : codeOf(k) == null);
+  }
 }
-
+var PRESET_HINT = 'Antippen ruft den Speicherplatz auf. Gedrückt halten wirkt wie langes Drücken an der Fernbedienung.';
 $('btnEditNames').addEventListener('click', function () {
   editNames = !editNames;
   this.textContent = editNames ? '✓ Fertig' : '✎ Namen';
-  $('presetHint').textContent = editNames
-    ? 'Tippe einen Speicherplatz an, um ihm einen Namen zu geben (z. B. „WDR 2“).'
-    : 'Antippen ruft den Speicherplatz auf. Gedrückt halten wirkt wie langes Drücken an der Fernbedienung.';
+  $('presetHint').textContent = editNames ? 'Tippe einen Speicherplatz an, um ihm einen Namen zu geben (z. B. „WDR 2“).' : PRESET_HINT;
   renderPresets();
 });
-
 function renamePreset(k) {
   modal({
     title: 'Speicherplatz ' + k.substring(1),
@@ -468,6 +736,7 @@ function modal(o) {
   if (o.text) h += '<p>' + o.text + '</p>';
   if (o.input) h += '<input id="dlgIn" class="' + (o.input === 'number' ? 'num' : 'txt') + '" ' +
     (o.input === 'number' ? 'type="number" inputmode="numeric" min="0" max="255" style="width:100%"' : 'type="text"') +
+    (o.inputmode ? ' inputmode="' + o.inputmode + '"' : '') +
     ' value="' + esc(o.value == null ? '' : o.value) + '" placeholder="' + esc(o.placeholder || '') + '">';
   h += '<div class="acts">';
   if (o.cancelText !== false) h += '<button class="sbtn" id="dlgNo">' + esc(o.cancelText || 'Abbrechen') + '</button>';
@@ -477,7 +746,7 @@ function modal(o) {
   modalOpenedAt = Date.now();
   modalOnOk = o.onOk || null;
   var inp = $('dlgIn');
-  if (inp) setTimeout(function () { inp.focus(); inp.select && inp.select(); }, 80);
+  if (inp) setTimeout(function () { inp.focus(); if (inp.select) inp.select(); }, 80);
   if ($('dlgNo')) $('dlgNo').onclick = closeModal;
   $('dlgOk').onclick = function () {
     var v = inp ? inp.value : null, fn = modalOnOk;
@@ -506,7 +775,20 @@ var closers = document.querySelectorAll('[data-close]');
 for (var ci = 0; ci < closers.length; ci++) {
   closers[ci].addEventListener('click', function () { closeSheet(this.getAttribute('data-close')); afterChange(); });
 }
-function afterChange() { markUnset(); baseStatus(); if (isOpen('sheetSettings')) renderSettings(); }
+function afterChange() { applyMode(); if (isOpen('sheetSettings')) renderSettings(); }
+function applyMode() {
+  document.body.classList.toggle('mode-net', isNet());
+  document.body.classList.toggle('mode-ir', !isNet());
+  markUnset();
+  baseStatus();
+}
+function setConn(c) {
+  if (S.conn === c) return;
+  S.conn = c; save();
+  applyMode();
+  if (isNet()) { if (S.ip) connectNet(); }
+  if (isOpen('sheetSettings')) renderSettings();
+}
 
 /* Zurück-Taste des Handys */
 window.onBack = function () {
@@ -523,57 +805,93 @@ $('btnSettings').addEventListener('click', function () { renderSettings(); openS
 
 function renderSettings() {
   var h = '';
-  h += '<div class="card"><h3>Einrichtung</h3>' +
-       '<p>Der Assistent testet Ein/Aus und Lautstärke und wählt den passenden Codesatz.</p>' +
-       '<button class="sbtn blue" id="setWizard" style="width:100%;padding:13px">Einrichtungs-Assistent starten</button></div>';
+  h += '<div class="card"><h3>Verbindung zum Radio</h3><div class="choice">' +
+       '<button class="sbtn' + (isNet() ? ' on' : '') + '" data-conn="wlan">WLAN<br><small>empfohlen</small></button>' +
+       '<button class="sbtn' + (!isNet() ? ' on' : '') + '" data-conn="ir">Infrarot<br><small>über den IR-Sender</small></button>' +
+       '</div></div>';
 
-  h += '<div class="card"><h3>Codesatz</h3><div class="choice">';
-  ['A', 'B'].forEach(function (p) {
-    h += '<button class="sbtn' + (S.profile === p ? ' on' : '') + '" data-prof="' + p + '">' + PROFILES[p].name + '<br><small>' + PROFILES[p].hint + '</small></button>';
-  });
-  h += '</div><p class="hint">Ein/Aus, Stumm und die Zifferntasten sind bei beiden gleich. Beim Wechsel werden einzeln gesuchte Tasten zurückgesetzt.</p></div>';
-
-  GROUPS.forEach(function (g) {
-    h += '<div class="card"><h3>' + esc(g[0]) + '</h3>';
-    g[1].forEach(function (k) {
-      var c = codeOf(k);
-      var lab = KEYS[k] + (k.charAt(0) === 'd' && S.names[k] ? ' · ' + S.names[k] : '');
-      h += '<div class="krow"><div class="kl">' + esc(lab) +
-           '<span class="kc' + (c == null ? ' none' : '') + '">' + (c == null ? 'noch nicht eingerichtet' : 'Code ' + c) + '</span></div>' +
-           (c == null ? '' : '<button class="sbtn" data-test="' + k + '">Test</button>') +
-           '<button class="sbtn blue" data-search="' + k + '">Suchen</button>' +
-           '<button class="sbtn" data-edit="' + k + '" aria-label="Code eingeben">✎</button></div>';
+  if (isNet()) {
+    h += '<div class="card"><h3>WLAN</h3>' +
+      '<div class="field"><label for="f_ip">Adresse des Radios<small>' + esc(S.netName || 'steht im Radio unter Internetinformationen') + '</small></label>' +
+      '<input class="num" id="f_ip" type="text" inputmode="decimal" style="width:150px" value="' + esc(S.ip) + '" placeholder="192.168.…"></div>' +
+      '<div class="row r2" style="margin-top:12px"><button class="sbtn blue" id="setScan" style="padding:12px">Radio suchen</button>' +
+      '<button class="sbtn" id="setTest" style="padding:12px">Verbindung testen</button></div>' +
+      '<p class="hint">Handy: ' + esc(myIps() || 'keine WLAN-Adresse') + '. Handy und Radio müssen im selben WLAN sein.</p></div>';
+    h += '<div class="card"><h3>Tipps</h3><ul>' +
+      '<li>Das Radio muss eingeschaltet oder im Standby sein – nicht hinten am Schalter aus.</li>' +
+      '<li>Nutze die AirMusic-App nicht gleichzeitig – das Radio verträgt nur eine Steuerung auf einmal.</li>' +
+      '<li>Im Wohnmobil ist es ein anderes WLAN als zu Hause: einfach „Radio suchen“ tippen.</li></ul></div>';
+  } else {
+    h += '<div class="card"><h3>Einrichtung</h3>' +
+         '<p>Der Assistent testet Ein/Aus und Lautstärke und wählt den passenden Codesatz.</p>' +
+         '<button class="sbtn blue" id="setWizard" style="width:100%;padding:13px">Einrichtungs-Assistent starten</button></div>';
+    h += '<div class="card"><h3>Codesatz</h3><div class="choice">';
+    ['A', 'B'].forEach(function (p) {
+      h += '<button class="sbtn' + (S.profile === p ? ' on' : '') + '" data-prof="' + p + '">' + PROFILES[p].name + '<br><small>' + PROFILES[p].hint + '</small></button>';
     });
-    h += '</div>';
-  });
-
-  h += '<div class="card"><h3>Experten</h3>' +
-    field('addr', 'Geräteadresse', 'Standard 0', S.addr) +
-    field('sub', 'Zweites Adressbyte', '−1 = Standard (umgekehrte Adresse)', S.sub) +
-    field('freqk', 'Trägerfrequenz (kHz)', 'Standard 38', Math.round(S.freq / 1000)) +
-    field('period', 'Wiederholabstand (ms)', 'beim Gedrückthalten, Standard 108', S.period) +
-    '<div style="display:grid;gap:10px;margin-top:12px">' +
-    '<button class="sbtn" id="setAddrSearch" style="padding:12px">Geräteadresse suchen (mit Ein/Aus)</button>' +
-    '<button class="sbtn" id="setReset" style="padding:12px">Alles zurücksetzen</button></div>' +
-    '<p class="hint">Sender: ' + (HAS_IR ? 'eingebauter Infrarot-Sender' + (IRB.frequencies() ? ' (' + esc(IRB.frequencies()) + ' Hz)' : '') : 'nicht gefunden') + '</p></div>';
-
-  h += '<div class="card"><h3>Tipps</h3><ul>' +
-    '<li>Der Infrarot-Sender sitzt an der Oberkante des Handys – damit aufs Radio zielen.</li>' +
-    '<li>Gut sind 1 bis 4 Meter mit freier Sicht. Direkte Sonne stört Infrarot.</li>' +
-    '<li>Graue Knöpfe mit „?“ sind noch nicht eingerichtet – einfach antippen und suchen lassen.</li>' +
-    '</ul></div>';
+    h += '</div><p class="hint">Ein/Aus, Stumm und die Zifferntasten sind bei beiden gleich. Beim Wechsel werden einzeln gesuchte Tasten zurückgesetzt.</p></div>';
+    GROUPS.forEach(function (g) {
+      h += '<div class="card"><h3>' + esc(g[0]) + '</h3>';
+      g[1].forEach(function (k) {
+        var c = codeOf(k);
+        var lab = KEYS[k] + (k.charAt(0) === 'd' && S.names[k] ? ' · ' + S.names[k] : '');
+        h += '<div class="krow"><div class="kl">' + esc(lab) +
+             '<span class="kc' + (c == null ? ' none' : '') + '">' + (c == null ? 'noch nicht eingerichtet' : 'Code ' + c) + '</span></div>' +
+             (c == null ? '' : '<button class="sbtn" data-test="' + k + '">Test</button>') +
+             '<button class="sbtn blue" data-search="' + k + '">Suchen</button>' +
+             '<button class="sbtn" data-edit="' + k + '" aria-label="Code eingeben">✎</button></div>';
+      });
+      h += '</div>';
+    });
+    h += '<div class="card"><h3>Experten</h3>' +
+      field('addr', 'Geräteadresse', 'Standard 0', S.addr) +
+      field('sub', 'Zweites Adressbyte', '−1 = Standard (umgekehrte Adresse)', S.sub) +
+      field('freqk', 'Trägerfrequenz (kHz)', 'Standard 38', Math.round(S.freq / 1000)) +
+      field('period', 'Wiederholabstand (ms)', 'beim Gedrückthalten, Standard 108', S.period) +
+      '<div style="display:grid;gap:10px;margin-top:12px">' +
+      '<button class="sbtn" id="setAddrSearch" style="padding:12px">Geräteadresse suchen (mit Ein/Aus)</button></div>' +
+      '<p class="hint">Sender: ' + (HAS_IR ? 'eingebauter Infrarot-Sender' + (IRB.frequencies() ? ' (' + esc(IRB.frequencies()) + ' Hz)' : '') : 'nicht gefunden') + '</p></div>';
+    h += '<div class="card"><h3>Tipps</h3><ul>' +
+      '<li>Der Infrarot-Sender sitzt an der Oberkante des Handys – damit aufs Radio zielen.</li>' +
+      '<li>Gut sind 1 bis 4 Meter mit freier Sicht. Direkte Sonne stört Infrarot.</li>' +
+      '<li>Graue Knöpfe mit „?“ sind noch nicht eingerichtet – einfach antippen und suchen lassen.</li></ul></div>';
+  }
+  h += '<div class="card"><button class="sbtn" id="setReset" style="width:100%;padding:12px">Alles zurücksetzen</button></div>';
 
   var body = $('settingsBody');
   body.innerHTML = h;
 
+  var b = body.querySelectorAll('[data-conn]'), i;
+  for (i = 0; i < b.length; i++) b[i].onclick = function () { setConn(this.getAttribute('data-conn')); };
+  $('setReset').onclick = function () {
+    modal({ title: 'Alles zurücksetzen?', text: 'Radio-Adresse, Codes und Sendernamen gehen dabei verloren.', okText: 'Zurücksetzen',
+      onOk: function () { S = defaults(); save(); renderPresets(); closeSheet('sheetSettings'); applyMode(); startNetWizard('nstart'); } });
+  };
+
+  if (isNet()) {
+    var ipEl = $('f_ip');
+    ipEl.addEventListener('change', function () {
+      var v = ipEl.value.trim();
+      if (v && !/^\d{1,3}(\.\d{1,3}){3}$/.test(v)) { flash('⚠ Bitte eine Adresse wie 192.168.2.36 eingeben'); ipEl.value = S.ip; return; }
+      S.ip = v; S.netName = ''; save(); connectNet(); renderSettings();
+    });
+    $('setScan').onclick = function () { closeSheet('sheetSettings'); startNetWizard('nscan'); };
+    $('setTest').onclick = function () {
+      if (!S.ip) { flash('⚠ Erst eine Adresse eingeben oder suchen'); return; }
+      flash('📶 Teste Verbindung …');
+      netReq('/background_play_status', { timeout: 4000, done: function (code, body2) {
+        modal({ title: code === 200 ? 'Verbindung klappt' : 'Keine Verbindung',
+          text: code === 200 ? 'Das Radio unter ' + esc(S.ip) + ' antwortet.' : 'Unter ' + esc(S.ip) + ' antwortet kein Radio. Ist es eingeschaltet und im selben WLAN?',
+          cancelText: false, okText: 'OK' });
+      } });
+    };
+    return;
+  }
+
   $('setWizard').onclick = function () { closeSheet('sheetSettings'); startWizard(); };
   $('setAddrSearch').onclick = function () { openAddrSearch(null); };
-  $('setReset').onclick = function () {
-    modal({ title: 'Alles zurücksetzen?', text: 'Codes, Adresse und Sendernamen gehen dabei verloren.', okText: 'Zurücksetzen',
-      onOk: function () { S = defaults(); save(); renderPresets(); afterChange(); } });
-  };
-  var b = body.querySelectorAll('[data-prof]');
-  for (var i = 0; i < b.length; i++) b[i].onclick = function () {
+  b = body.querySelectorAll('[data-prof]');
+  for (i = 0; i < b.length; i++) b[i].onclick = function () {
     var p = this.getAttribute('data-prof');
     if (p === S.profile) return;
     modal({ title: PROFILES[p].name + ' übernehmen?', text: 'Alle Tasten werden auf ' + PROFILES[p].name + ' (' + PROFILES[p].hint + ') gesetzt.', okText: 'Übernehmen',
@@ -618,7 +936,7 @@ function setProfile(p) {
   save();
 }
 
-/* ================= Suche (Taste oder Geräteadresse) ================= */
+/* ================= Infrarot: Suche (Taste oder Geräteadresse) ================= */
 var SR = null;
 function openSearch(k) {
   var used = {};
@@ -628,7 +946,7 @@ function openSearch(k) {
   [PROFILES.A.codes[k], PROFILES.B.codes[k], codeOf(k)].forEach(function (c) { if (!used[c]) add(c); });
   FAMILY.forEach(function (c) { if (!used[c]) add(c); });
   for (var c = 0; c < 256; c++) if (!used[c]) add(c);
-  for (c = 0; c < 256; c++) add(c); // von anderen Tasten belegte Codes ganz zum Schluss
+  for (c = 0; c < 256; c++) add(c);
   SR = { mode: 'key', key: k, list: list, i: -1 };
   $('searchTitle').textContent = 'Suchen: ' + KEYS[k];
   renderSearch();
@@ -687,19 +1005,98 @@ function srAccept() {
   }
 }
 
-/* ================= Einrichtungs-Assistent ================= */
-var W = { step: 'start', sent: false, note: '' };
-function startWizard() { W = { step: 'start', sent: false, note: '' }; renderWizard(); openSheet('sheetWizard'); }
-function finishWizard() { S.setupDone = true; save(); closeSheet('sheetWizard'); afterChange(); }
+/* ================= Assistent ================= */
+var W = { step: 'start', sent: false, note: '', found: [], nets: [], scanId: 0, test: null };
 $('wizClose').addEventListener('click', finishWizard);
-
-function wizGo(step) { W.step = step; W.sent = false; renderWizard(); }
+function startWizard() { W = { step: 'start', sent: false, note: '', found: [], nets: [], scanId: 0, test: null }; renderWizard(); openSheet('sheetWizard'); }
+function startNetWizard(step) {
+  W = { step: step || 'nstart', sent: false, note: '', found: [], nets: [], scanId: 0, test: null };
+  openSheet('sheetWizard');
+  if (W.step === 'nscan') runScan(); else renderWizard();
+}
+function finishWizard() {
+  S.setupDone = true; save();
+  closeSheet('sheetWizard');
+  afterChange();
+  if (isNet() && S.ip) connectNet();
+}
+function wizGo(step) { W.step = step; W.sent = false; W.test = null; renderWizard(); }
 function bar(n) { return '<div class="steps"><i class="' + (n >= 1 ? 'on' : '') + '"></i><i class="' + (n >= 2 ? 'on' : '') + '"></i><i class="' + (n >= 3 ? 'on' : '') + '"></i></div>'; }
+
+function runScan() {
+  W.step = 'nscan';
+  W.scanId = ++NET.seq;
+  renderWizard();
+  try { IRB.scan(W.scanId); }
+  catch (e) { W.found = []; wizGo('nfound'); }
+}
+window.__scanDone = function (id, json) {
+  if (id !== W.scanId || W.step !== 'nscan') return;
+  var r = {};
+  try { r = JSON.parse(json); } catch (e) {}
+  W.found = r.found || [];
+  W.nets = r.nets || [];
+  if (W.found.length === 1) { chooseRadio(W.found[0].ip, W.found[0].name); return; }
+  wizGo('nfound');
+};
+function chooseRadio(ip, name) {
+  S.ip = ip; S.netName = name || ''; S.conn = 'wlan'; save();
+  NET.online = null; NET.fails = 0;
+  applyMode();
+  wizGo('ntest');
+}
 
 function renderWizard() {
   var h = '', s = W.step;
-  if (s === 'start') {
-    h = bar(0) + '<h2>Willkommen!</h2>' +
+  /* ---- WLAN ---- */
+  if (s === 'nstart') {
+    h = bar(0) + '<h2>Radio über WLAN verbinden</h2>' +
+      '<p>Dein <b>Majority Pembroke</b> lässt sich übers WLAN steuern – so wie mit der AirMusic-App. Das klappt aus jeder Richtung, ohne zu zielen.</p><ul>' +
+      '<li>Radio eingeschaltet oder im Standby.</li>' +
+      '<li>Handy im <b>selben WLAN</b> wie das Radio.</li>' +
+      '<li>AirMusic-App bitte schließen, solange du diese App nutzt.</li></ul>' +
+      '<div class="stack"><button class="btn" data-w="scan">Radio suchen</button>' +
+      '<button class="btn light" data-w="manual">Adresse selbst eingeben</button>' +
+      '<button class="btn light" data-w="toir">Lieber per Infrarot</button></div>';
+  } else if (s === 'nscan') {
+    h = bar(1) + '<h2>Suche läuft …</h2><div class="spin"></div><p style="text-align:center">Die App fragt alle Geräte im WLAN. Das dauert bis zu 15 Sekunden.</p>';
+  } else if (s === 'nfound') {
+    if (W.found.length) {
+      h = bar(1) + '<h2>Radio gefunden</h2><p>Tippe auf dein Radio:</p><div class="found">';
+      W.found.forEach(function (f, i) {
+        h += '<button class="btn" data-w="pick:' + i + '">' + esc(f.name) + '<small>' + esc(f.ip) + '</small></button>';
+      });
+      h += '</div>';
+    } else {
+      h = bar(1) + '<h2>Kein Radio gefunden</h2>' +
+        '<div class="warnbox">Im WLAN ' + esc(W.nets.length ? W.nets.join(', ') : '(keins – ist das Handy mit einem WLAN verbunden?)') + ' hat kein Radio geantwortet.</div><ul>' +
+        '<li>Ist das Radio an oder im Standby und im WLAN? (Im Radio unter Internetinformationen steht seine Adresse.)</li>' +
+        '<li>Ist das Handy im selben WLAN – nicht nur mobile Daten?</li></ul>';
+    }
+    h += '<div class="stack"><button class="btn light" data-w="scan">Nochmal suchen</button>' +
+         '<button class="btn light" data-w="manual">Adresse selbst eingeben</button></div>';
+  } else if (s === 'ntest') {
+    h = bar(2) + '<h2>Test: Ein/Aus</h2><p>Verbunden mit <b>' + esc(S.netName || 'Radio') + '</b> (' + esc(S.ip) + '). Tippe auf den Knopf und schau aufs Radio.</p>' +
+      '<div class="stack"><button class="btn" data-w="ntestsend" style="min-height:76px">Ein/Aus senden</button></div>';
+    if (W.test === 'busy') h += '<div class="spin"></div>';
+    else if (W.test === 'fail') h += '<div class="warnbox">Unter ' + esc(S.ip) + ' hat kein Radio geantwortet.</div>' +
+      '<div class="stack"><button class="btn light" data-w="scan">Radio neu suchen</button><button class="btn light" data-w="manual">Adresse ändern</button></div>';
+    else if (W.test === 'ok') h += '<div class="q"><b>Hat sich das Radio ein- oder ausgeschaltet?</b><div class="row r2">' +
+      '<button class="btn" data-w="go:ndone">Ja</button><button class="btn light" data-w="go:nno">Nein</button></div></div>';
+  } else if (s === 'nno') {
+    h = bar(2) + '<h2>Hm, nichts passiert?</h2><p>Das Radio hat die Anfrage angenommen. Manchmal braucht es ein paar Sekunden – oder die Adresse gehört zu einem anderen Gerät.</p>' +
+      '<div class="stack"><button class="btn" data-w="go:ntest">Nochmal testen</button><button class="btn light" data-w="scan">Radio neu suchen</button>' +
+      '<button class="btn light" data-w="go:ndone">Trotzdem weiter</button></div>';
+  } else if (s === 'ndone') {
+    h = bar(3) + '<h2>Fertig!</h2><p>Die App steuert dein Radio jetzt <b>über WLAN</b>.</p><ul>' +
+      '<li>Oben siehst du, welcher Sender läuft und wie laut es ist.</li>' +
+      '<li>Unter <b>Favoriten im Radio</b> stehen deine Internetradio-Sender mit Namen – antippen spielt sie ab.</li>' +
+      '<li>Unter <b>Quelle</b> wechselst du direkt zu DAB+, UKW, Bluetooth …</li>' +
+      '<li>Im Wohnmobil ist es ein anderes WLAN: Steht oben „nicht erreichbar“, einfach antippen und neu suchen.</li></ul>' +
+      '<div class="stack"><button class="btn" data-w="finish">Zur Fernbedienung</button></div>';
+  /* ---- Infrarot ---- */
+  } else if (s === 'start') {
+    h = bar(0) + '<h2>Einrichtung Infrarot</h2>' +
       '<p>In zwei kurzen Tests findet die App heraus, welche Codes dein <b>Majority Pembroke</b> versteht.</p><ul>' +
       '<li>Radio am Netzteil – Standby ist in Ordnung.</li>' +
       '<li>Handy mit der <b>Oberkante</b> (dort sitzt der Infrarot-Sender) auf die Vorderseite des Radios richten.</li>' +
@@ -715,8 +1112,9 @@ function renderWizard() {
     h = bar(1) + '<h2>Nichts passiert?</h2><ul>' +
       '<li>Näher rangehen (etwa 1 m) und direkt aufs Display des Radios zielen.</li>' +
       '<li>Direktes Sonnenlicht stört Infrarot – notfalls abschatten.</li>' +
-      '<li>Klappt die Original-Fernbedienung? Dann ist der Empfänger des Radios in Ordnung.</li></ul>' +
-      '<div class="stack"><button class="btn" data-w="go:power">Nochmal testen</button>' +
+      '<li>Hat dein Radio WLAN, ist die Steuerung übers WLAN die sichere Wahl.</li></ul>' +
+      '<div class="stack"><button class="btn" data-w="towlan">Über WLAN steuern</button>' +
+      '<button class="btn light" data-w="go:power">Nochmal testen</button>' +
       '<button class="btn light" data-w="addr">Andere Geräteadressen durchprobieren</button></div>';
   } else if (s === 'vol') {
     h = bar(2) + '<h2>Test 2: Lautstärke</h2><p>Das Radio muss jetzt <b>eingeschaltet</b> sein. Tippe auf den Knopf und achte auf die Lautstärke-Anzeige im Display.</p>' +
@@ -731,8 +1129,7 @@ function renderWizard() {
   } else if (s === 'done') {
     h = bar(3) + '<h2>Fertig!</h2><p>Dein Radio nutzt <b>' + PROFILES[S.profile].name + '</b> (' + PROFILES[S.profile].hint + ').</p>' +
       (W.note ? '<div class="warnbox">' + W.note + '</div>' : '') +
-      '<p>Ein/Aus, Lautstärke, Stumm und die Zifferntasten sind damit eingestellt.</p>' +
-      '<p>Macht eine andere Taste nicht das Richtige oder ist sie grau: <b>⚙ → Suchen</b> bei dieser Taste. Die App probiert dann die Codes nacheinander durch.</p>' +
+      '<p>Macht eine Taste nicht das Richtige oder ist sie grau: <b>⚙ → Suchen</b> bei dieser Taste.</p>' +
       '<div class="stack"><button class="btn" data-w="finish">Zur Fernbedienung</button></div>';
   }
   var body = $('wizBody');
@@ -743,6 +1140,28 @@ function renderWizard() {
 function wizAct() {
   var a = this.getAttribute('data-w');
   if (a.indexOf('go:') === 0) { wizGo(a.substring(3)); return; }
+  if (a === 'scan') { runScan(); return; }
+  if (a.indexOf('pick:') === 0) { var f = W.found[+a.substring(5)]; if (f) chooseRadio(f.ip, f.name); return; }
+  if (a === 'manual') {
+    modal({ title: 'Adresse des Radios', text: 'Steht im Radio bzw. in der AirMusic-App unter <b>Einstellungen → Internetinformationen → IP-Adresse</b>.',
+      input: 'text', inputmode: 'decimal', value: S.ip, placeholder: 'z. B. 192.168.2.36', okText: 'Übernehmen',
+      onOk: function (v) {
+        v = (v || '').trim();
+        if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(v)) { flash('⚠ Bitte eine Adresse wie 192.168.2.36 eingeben'); return; }
+        chooseRadio(v, '');
+      } });
+    return;
+  }
+  if (a === 'ntestsend') {
+    W.test = 'busy'; renderWizard();
+    netReq('/Sendkey?key=7', { timeout: 4000, done: function (code, body) {
+      W.test = (code === 200 && !/FAIL/.test(body)) ? 'ok' : 'fail';
+      if (W.step === 'ntest') renderWizard();
+    } });
+    return;
+  }
+  if (a === 'toir') { S.conn = 'ir'; save(); applyMode(); wizGo('start'); return; }
+  if (a === 'towlan') { S.conn = 'wlan'; save(); applyMode(); wizGo('nstart'); return; }
   if (a === 'sendPower') { sendOnce(codeOf('power') == null ? 77 : codeOf('power')); W.sent = true; renderWizard(); return; }
   if (a === 'sendVolA') { sendOnce(PROFILES.A.codes.volup); W.sent = true; renderWizard(); return; }
   if (a === 'sendVolB') { sendOnce(PROFILES.B.codes.volup); W.sent = true; renderWizard(); return; }
@@ -759,9 +1178,14 @@ function wizAct() {
 /* ================= Start ================= */
 var keyEls = document.querySelectorAll('main [data-k]');
 for (var ki = 0; ki < keyEls.length; ki++) bindKey(keyEls[ki]);
+$('presetHint').textContent = PRESET_HINT;
 renderPresets();
-baseStatus();
-if (!S.setupDone) startWizard();
+applyMode();
+if (isNet()) {
+  if (S.ip) connectNet(); else startNetWizard('nstart');
+} else if (!S.setupDone) {
+  startWizard();
+}
 
 })();
 </script>

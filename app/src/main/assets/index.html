@@ -113,6 +113,7 @@ main{padding:2px 0 28px}
 .sheet{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;
   background:linear-gradient(165deg,rgba(238,248,255,.97),rgba(205,232,255,.97));}
 .sheet.open{display:flex;animation:up .22s ease-out}
+#sheetSearch{z-index:30}
 @keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 .sheet .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);
   background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.5))}
@@ -452,7 +453,7 @@ function sendOnce(cmd, addr, sub) {
 
 /* ================= WLAN: Anfragen ans Radio ================= */
 /* Das Radio verträgt nur eine Anfrage zur Zeit – daher eine Warteschlange mit Pause dazwischen. */
-var NET = { seq: 0, cbs: {}, q: [], busy: false, gap: 500, online: null, fails: 0, hold: null };
+var NET = { seq: 0, cbs: {}, q: [], busy: false, gap: 500, online: null, fails: 0, hold: null, inited: false };
 window.__httpDone = function (id, code, body) {
   var cb = NET.cbs[id];
   if (!cb) return;
@@ -497,10 +498,32 @@ function pump() {
     setTimeout(function () { NET.busy = false; pump(); }, NET.gap);
   });
 }
-function netKey(num, label, after) {
+/* Wie die AirMusic-App: erst beim Radio anmelden (init), dann Befehle schicken */
+function ensureInit(fn) {
+  netReq('/init?language=de', { timeout: 6000, done: function (code, body) {
+    NET.inited = code === 200 && !/FAIL/.test(body);
+    if (fn) fn(code, body);
+  } });
+}
+function rejected(body) { return /FAIL|INVALID_CMD/i.test(body || ''); }
+function errText(code, body) {
+  if (code === 200) return rejected(body) ? 'Radio lehnt den Befehl ab (' + esc(String(body).replace(/<[^>]+>/g, ' ').trim().substring(0, 60)) + ')' : 'OK';
+  if (code > 0) return 'Radio antwortet mit HTTP-Fehler ' + code;
+  var b = String(body || '');
+  if (/timeout/i.test(b)) return 'Keine Antwort (Zeitüberschreitung)';
+  if (/ConnectException/.test(b)) return 'Verbindung abgelehnt – Radio aus oder andere Adresse?';
+  if (/NoRouteToHost/.test(b)) return 'Kein Weg zum Radio – anderes WLAN?';
+  if (/UnknownService|Cleartext/i.test(b)) return 'Android blockiert die Verbindung';
+  return 'Keine Verbindung (' + esc(b || 'unbekannt') + ')';
+}
+function netKey(num, label, after, retried) {
   netReq('/Sendkey?key=' + num, { done: function (code, body) {
-    if (code !== 200) flash('⚠ Radio nicht erreichbar');
-    else if (/FAIL/.test(body)) flash('⚠ Radio hat „' + label + '“ nicht angenommen');
+    if (code === 200 && rejected(body) && !retried) {
+      ensureInit(function () { netKey(num, label, after, true); });
+      return;
+    }
+    if (code !== 200) flash('⚠ ' + errText(code, body));
+    else if (rejected(body)) flash('⚠ Radio hat „' + label + '“ nicht angenommen');
     if (after) after(code, body);
     schedulePoll(900);
   } });
@@ -555,8 +578,9 @@ function showOffline() {
   $('nowStation').textContent = 'Radio nicht erreichbar';
   $('nowTrack').textContent = 'Ist es eingeschaltet oder im Standby? Ist das Handy im selben WLAN?';
   $('nowIco').classList.remove('play');
-  $('nowChips').innerHTML = '<button class="sbtn blue" id="btnRescan">Radio neu suchen</button>';
+  $('nowChips').innerHTML = '<button class="sbtn blue" id="btnRescan">Radio neu suchen</button><button class="sbtn" id="btnDiag">Verbindung prüfen</button>';
   $('btnRescan').onclick = function () { startNetWizard('nstart'); };
+  $('btnDiag').onclick = runDiag;
 }
 
 /* ================= WLAN: Quellen und Favoriten aus dem Radio ================= */
@@ -618,9 +642,15 @@ function connectNet() {
   baseStatus();
   $('nowStation').textContent = 'Verbinde mit dem Radio …';
   $('nowTrack').textContent = '';
-  schedulePoll(50);
-  setTimeout(loadSources, 300);
-  setTimeout(loadFavs, 600);
+  ensureInit(function (code, body) {
+    if (code === 200 && body) {
+      var cur = tag(body, 'cur_play_name');
+      if (cur) $('nowStation').textContent = cur;
+    }
+    schedulePoll(50);
+    loadSources();
+    loadFavs();
+  });
 }
 document.addEventListener('visibilitychange', function () { if (!document.hidden && isNet()) schedulePoll(100); });
 
@@ -878,12 +908,7 @@ function renderSettings() {
     $('setScan').onclick = function () { closeSheet('sheetSettings'); startNetWizard('nscan'); };
     $('setTest').onclick = function () {
       if (!S.ip) { flash('⚠ Erst eine Adresse eingeben oder suchen'); return; }
-      flash('📶 Teste Verbindung …');
-      netReq('/background_play_status', { timeout: 4000, done: function (code, body2) {
-        modal({ title: code === 200 ? 'Verbindung klappt' : 'Keine Verbindung',
-          text: code === 200 ? 'Das Radio unter ' + esc(S.ip) + ' antwortet.' : 'Unter ' + esc(S.ip) + ' antwortet kein Radio. Ist es eingeschaltet und im selben WLAN?',
-          cancelText: false, okText: 'OK' });
-      } });
+      runDiag();
     };
     return;
   }
@@ -1005,6 +1030,49 @@ function srAccept() {
   }
 }
 
+/* ================= Diagnose ================= */
+var DIAG = [
+  ['Anmelden (init)', '/init?language=de'],
+  ['Status', '/background_play_status'],
+  ['Wiedergabe', '/playinfo'],
+  ['Gerätename', '/irdevice.xml'],
+  ['Status über Port 8080', ':8080/playinfo']
+];
+function runDiag() {
+  if (!S.ip) { flash('⚠ Erst eine Adresse eingeben oder suchen'); return; }
+  var clear = true;
+  try { if (typeof IRB.cleartext === 'function') clear = IRB.cleartext(S.ip); } catch (e) {}
+  var res = [];
+  $('searchTitle').textContent = 'Verbindung prüfen';
+  function render(done) {
+    var h = '<p>Handy: <b>' + esc(myIps() || '–') + '</b><br>Radio: <b>' + esc(S.ip) + '</b><br>App-Version: <b>1.0.3</b> · http erlaubt: <b>' + (clear ? 'ja' : 'nein') + '</b></p>';
+    DIAG.forEach(function (d, i) {
+      var r = res[i];
+      h += '<div class="krow"><div class="kl">' + (r ? (r.code === 200 ? '✅ ' : '❌ ') : '⏳ ') + esc(d[0]) +
+        '<span class="kc' + (r && r.code !== 200 ? ' none' : '') + '">' + (r ? 'HTTP ' + r.code + ' · ' + r.ms + ' ms · ' + errText(r.code, r.body) : 'läuft …') + '</span>' +
+        (r && r.body ? '<span class="kc" style="font-weight:400;opacity:.8;word-break:break-all">' + esc(String(r.body).replace(/\s+/g, ' ').substring(0, 160)) + '</span>' : '') +
+        '</div></div>';
+    });
+    if (done) h += '<p class="hint">Mach bitte ein Bildschirmfoto von dieser Seite, falls es nicht klappt.</p>' +
+      '<div class="stack"><button class="btn light" id="diagAgain">Nochmal prüfen</button></div>';
+    $('searchBody').innerHTML = h;
+    if (done) $('diagAgain').onclick = runDiag;
+  }
+  render(false);
+  openSheet('sheetSearch');
+  var i = 0;
+  (function next() {
+    if (i >= DIAG.length) { render(true); return; }
+    var t0 = Date.now(), idx = i++;
+    netReq(DIAG[idx][1], { timeout: 5000, done: function (code, body) {
+      res[idx] = { code: code, body: body, ms: Date.now() - t0 };
+      if (idx === 0 && code === 200) NET.inited = true;
+      render(false);
+      next();
+    } });
+  })();
+}
+
 /* ================= Assistent ================= */
 var W = { step: 'start', sent: false, note: '', found: [], nets: [], scanId: 0, test: null };
 $('wizClose').addEventListener('click', finishWizard);
@@ -1074,13 +1142,14 @@ function renderWizard() {
         '<li>Ist das Handy im selben WLAN – nicht nur mobile Daten?</li></ul>';
     }
     h += '<div class="stack"><button class="btn light" data-w="scan">Nochmal suchen</button>' +
-         '<button class="btn light" data-w="manual">Adresse selbst eingeben</button></div>';
+         '<button class="btn light" data-w="manual">Adresse selbst eingeben</button>' +
+         (S.ip ? '<button class="btn light" data-w="diag">Verbindung zu ' + esc(S.ip) + ' prüfen</button>' : '') + '</div>';
   } else if (s === 'ntest') {
     h = bar(2) + '<h2>Test: Ein/Aus</h2><p>Verbunden mit <b>' + esc(S.netName || 'Radio') + '</b> (' + esc(S.ip) + '). Tippe auf den Knopf und schau aufs Radio.</p>' +
       '<div class="stack"><button class="btn" data-w="ntestsend" style="min-height:76px">Ein/Aus senden</button></div>';
     if (W.test === 'busy') h += '<div class="spin"></div>';
-    else if (W.test === 'fail') h += '<div class="warnbox">Unter ' + esc(S.ip) + ' hat kein Radio geantwortet.</div>' +
-      '<div class="stack"><button class="btn light" data-w="scan">Radio neu suchen</button><button class="btn light" data-w="manual">Adresse ändern</button></div>';
+    else if (W.test === 'fail') h += '<div class="warnbox">Unter ' + esc(S.ip) + ' klappt es nicht:<br><b>' + (W.detail || 'keine Antwort') + '</b></div>' +
+      '<div class="stack"><button class="btn" data-w="diag">Verbindung prüfen</button><button class="btn light" data-w="scan">Radio neu suchen</button><button class="btn light" data-w="manual">Adresse ändern</button></div>';
     else if (W.test === 'ok') h += '<div class="q"><b>Hat sich das Radio ein- oder ausgeschaltet?</b><div class="row r2">' +
       '<button class="btn" data-w="go:ndone">Ja</button><button class="btn light" data-w="go:nno">Nein</button></div></div>';
   } else if (s === 'nno') {
@@ -1154,12 +1223,17 @@ function wizAct() {
   }
   if (a === 'ntestsend') {
     W.test = 'busy'; renderWizard();
-    netReq('/Sendkey?key=7', { timeout: 4000, done: function (code, body) {
-      W.test = (code === 200 && !/FAIL/.test(body)) ? 'ok' : 'fail';
-      if (W.step === 'ntest') renderWizard();
-    } });
+    ensureInit(function (c0, b0) {
+      if (c0 !== 200) { W.test = 'fail'; W.detail = errText(c0, b0); if (W.step === 'ntest') renderWizard(); return; }
+      netReq('/Sendkey?key=7', { timeout: 5000, done: function (code, body) {
+        W.test = (code === 200 && !rejected(body)) ? 'ok' : 'fail';
+        W.detail = errText(code, body);
+        if (W.step === 'ntest') renderWizard();
+      } });
+    });
     return;
   }
+  if (a === 'diag') { runDiag(); return; }
   if (a === 'toir') { S.conn = 'ir'; save(); applyMode(); wizGo('start'); return; }
   if (a === 'towlan') { S.conn = 'wlan'; save(); applyMode(); wizGo('nstart'); return; }
   if (a === 'sendPower') { sendOnce(codeOf('power') == null ? 77 : codeOf('power')); W.sent = true; renderWizard(); return; }

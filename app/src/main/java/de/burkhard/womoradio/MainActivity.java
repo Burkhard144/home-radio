@@ -187,7 +187,12 @@ public class MainActivity extends Activity {
             return n.isEmpty() ? "Internetradio" : n;
         }
         HttpResult s = httpGet("http://" + ip + "/background_play_status", 1500);
-        if (s.code == 200 && (s.body.contains("<sid>") || s.body.contains("<vol>"))) return "Internetradio";
+        if (s.code == 200 && (s.body.contains("<sid>") || s.body.contains("<vol>") || s.body.contains("INVALID_CMD"))) return "Internetradio";
+        if (s.code == 0) return null;
+        HttpResult i = httpGet("http://" + ip + "/init?language=de", 2500);
+        if (i.code == 200 && (i.body.contains("<version>") || i.body.contains("<lang>") || i.body.contains("cur_play"))) {
+            return "Internetradio";
+        }
         return null;
     }
 
@@ -360,6 +365,16 @@ public class MainActivity extends Activity {
                 sb.append(n[1]);
             }
             return sb.toString();
+        }
+
+        /** Darf die App unverschlüsselt (http) mit dieser Adresse sprechen? */
+        @JavascriptInterface
+        public boolean cleartext(String host) {
+            try {
+                return android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted(host);
+            } catch (Exception e) {
+                return true;
+            }
         }
 
         @JavascriptInterface

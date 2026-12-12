@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>WoMo Radio</title>
+<style>
+:root{
+  --b1:#9AD4FF; --b2:#4DB0FA; --b3:#2490EC;
+  --edge:#1A6FC2; --accent:#1F7FDB; --dark:#155DA6;
+  --glass:rgba(255,255,255,.58); --line:rgba(255,255,255,.9);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:Roboto,"Segoe UI",system-ui,sans-serif; color:var(--dark);
+  background:linear-gradient(165deg,#EEF8FF 0%,#D8EEFF 40%,#BFE2FF 100%) fixed;
+  min-height:100vh; -webkit-user-select:none; user-select:none; overflow-x:hidden;
+}
+body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(40px);opacity:.75;pointer-events:none}
+body::before{width:300px;height:300px;left:-90px;top:120px;background:radial-gradient(circle,#9AD4FF,transparent 70%)}
+body::after{width:340px;height:340px;right:-120px;bottom:40px;background:radial-gradient(circle,#7cc4ff,transparent 70%)}
+
+/* ---------- Kopfzeile ---------- */
+header.top{
+  position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;
+  padding:10px 14px;background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.5));
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  border-bottom:1px solid var(--line);box-shadow:0 6px 20px rgba(21,93,166,.12);
+}
+.logo{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(180deg,var(--b1),var(--b2) 55%,var(--b3));
+  box-shadow:0 3px 0 var(--edge),inset 0 2px 1px rgba(255,255,255,.7)}
+.logo svg{width:24px;height:24px}
+.ttl{flex:1;min-width:0}
+.ttl b{display:block;font-size:19px;letter-spacing:.2px}
+.ttl small{display:block;font-size:12.5px;color:var(--accent);opacity:.9}
+.round{width:44px;height:44px;border-radius:50%;border:none;display:grid;place-items:center;color:var(--accent);
+  background:linear-gradient(180deg,#fff,#E3F2FF);box-shadow:0 4px 0 #A9CFF0,0 8px 14px rgba(21,93,166,.18),inset 0 2px 1px #fff}
+.round:active{transform:translateY(3px);box-shadow:0 1px 0 #A9CFF0}
+.round svg{width:24px;height:24px}
+
+.status{margin:10px 14px 0;padding:8px 14px;border-radius:14px;font-size:14px;display:flex;align-items:center;gap:8px;
+  background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(21,93,166,.08);transition:background .2s}
+.status .dot{width:10px;height:10px;border-radius:50%;background:var(--b2);box-shadow:0 0 0 3px rgba(77,176,250,.25);flex:none}
+.status.warn .dot{background:#e8a33b;box-shadow:0 0 0 3px rgba(232,163,59,.25)}
+.status.flash{background:rgba(154,212,255,.75)}
+
+/* ---------- Karten ---------- */
+main{padding:2px 0 28px}
+.card{margin:12px;padding:12px 12px 16px;border-radius:24px;
+  background:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.42));
+  border:1px solid var(--line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:0 12px 30px rgba(21,93,166,.14),inset 0 1px 0 #fff}
+.card h3{margin:2px 4px 12px;font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;opacity:.75;display:flex;align-items:center}
+.card h3 .sp{flex:1}
+.mini{border:none;background:none;color:var(--accent);font:inherit;font-size:13px;font-weight:700;text-transform:none;letter-spacing:0;padding:4px 6px}
+
+/* ---------- 3D-Knöpfe ---------- */
+.btn{
+  position:relative;overflow:hidden;border:none;cursor:pointer;font:inherit;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  min-height:64px;padding:8px 6px;border-radius:18px;color:#fff;font-size:14px;font-weight:600;
+  background:linear-gradient(180deg,var(--b1) 0%,var(--b2) 52%,var(--b3) 100%);
+  box-shadow:0 6px 0 var(--edge),0 13px 18px rgba(21,93,166,.32),inset 0 2px 1px rgba(255,255,255,.8),inset 0 -5px 9px rgba(21,93,166,.28);
+  text-shadow:0 1px 2px rgba(21,93,166,.55);transition:transform .06s,box-shadow .06s;touch-action:manipulation;
+}
+.btn::before{content:"";position:absolute;left:7%;right:7%;top:2px;height:46%;border-radius:14px 14px 50% 50%/14px 14px 30% 30%;
+  background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,0));pointer-events:none}
+.btn svg{width:26px;height:26px;filter:drop-shadow(0 1px 1px rgba(21,93,166,.5))}
+.btn.down,.btn:active{transform:translateY(5px);
+  box-shadow:0 1px 0 var(--edge),0 4px 8px rgba(21,93,166,.28),inset 0 2px 1px rgba(255,255,255,.6),inset 0 -3px 7px rgba(21,93,166,.3)}
+.btn.light{color:var(--accent);text-shadow:none;
+  background:linear-gradient(180deg,#FFFFFF 0%,#EEF7FF 55%,#D6EBFC 100%);
+  box-shadow:0 6px 0 #A9CFF0,0 12px 16px rgba(21,93,166,.18),inset 0 2px 1px #fff,inset 0 -4px 8px rgba(77,176,250,.15)}
+.btn.light svg{filter:none}
+.btn.light.down,.btn.light:active{box-shadow:0 1px 0 #A9CFF0,0 3px 6px rgba(21,93,166,.15),inset 0 2px 1px #fff}
+.btn.unset{opacity:.5}
+.btn.unset::after{content:"?";position:absolute;top:5px;right:8px;font-size:12px;font-weight:800}
+.btn small{font-size:12px;font-weight:600;opacity:.95}
+
+.row{display:grid;gap:12px}
+.r2{grid-template-columns:1fr 1fr}
+.r3{grid-template-columns:1fr 1fr 1fr}
+.r4{grid-template-columns:repeat(4,1fr)}
+.r5{grid-template-columns:repeat(5,1fr)}
+
+/* Ein/Aus */
+.powerrow{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.btn.power{width:104px;height:104px;border-radius:50%;min-height:0;margin:0 auto}
+.btn.power::before{border-radius:50%/40%;left:14%;right:14%;top:3px;height:44%}
+.btn.power svg{width:42px;height:42px}
+
+/* Lautstärke */
+.btn.vol{min-height:84px;font-size:15px}
+.btn.vol .big{font-size:34px;line-height:28px;font-weight:700}
+
+/* Steuerkreuz */
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:330px;margin:0 auto}
+.pad .btn{min-height:70px}
+.btn.okb{border-radius:50%;aspect-ratio:1/1;min-height:0;font-size:19px;font-weight:800}
+.btn.okb::before{border-radius:50%/40%}
+
+/* Senderspeicher */
+.preset .btn{min-height:66px;padding:6px 3px;gap:2px}
+.preset .num{font-size:22px;font-weight:800;line-height:22px}
+.preset .nm{font-size:11px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.95}
+.preset.editing .btn{outline:2px dashed rgba(255,255,255,.9);outline-offset:-6px}
+.hint{font-size:12.5px;opacity:.75;margin:12px 4px 0;line-height:1.4}
+
+/* ---------- Ebenen (Einstellungen, Suche, Assistent) ---------- */
+.sheet{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;
+  background:linear-gradient(165deg,rgba(238,248,255,.97),rgba(205,232,255,.97));}
+.sheet.open{display:flex;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.sheet .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.5))}
+.sheet .bar b{flex:1;font-size:18px}
+.sheet .body{flex:1;overflow-y:auto;padding:4px 0 30px;-webkit-user-select:none;user-select:none}
+.sheet p{line-height:1.45;margin:8px 4px}
+.sheet h2{margin:6px 4px 6px;font-size:21px}
+.sheet ul{margin:6px 0 6px 2px;padding-left:20px;line-height:1.5}
+
+.krow{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid rgba(31,127,219,.12)}
+.krow:last-child{border-bottom:none}
+.krow .kl{flex:1;min-width:0;font-weight:600;font-size:15px}
+.krow .kc{font-size:12.5px;color:var(--accent);font-weight:600;display:block;margin-top:2px}
+.krow .kc.none{color:#c07a12}
+.sbtn{border:none;font:inherit;font-size:13px;font-weight:700;padding:9px 11px;border-radius:12px;color:var(--accent);
+  background:linear-gradient(180deg,#fff,#E3F2FF);box-shadow:0 3px 0 #A9CFF0,inset 0 1px 0 #fff}
+.sbtn.blue{color:#fff;background:linear-gradient(180deg,var(--b1),var(--b2) 55%,var(--b3));box-shadow:0 3px 0 var(--edge),inset 0 1px 1px rgba(255,255,255,.7);text-shadow:0 1px 1px rgba(21,93,166,.5)}
+.sbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #A9CFF0}
+.sbtn.blue:active{box-shadow:0 1px 0 var(--edge)}
+.sbtn svg{width:18px;height:18px;vertical-align:-4px}
+
+.field{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid rgba(31,127,219,.12)}
+.field label{flex:1;font-weight:600;font-size:15px}
+.field label small{display:block;font-weight:400;font-size:12.5px;opacity:.75}
+input.num,input.txt{font:inherit;font-size:17px;color:var(--dark);padding:9px 10px;border-radius:12px;border:1px solid #A9CFF0;background:#fff;
+  box-shadow:inset 0 2px 4px rgba(21,93,166,.12);-webkit-user-select:text;user-select:text}
+input.num{width:92px;text-align:center}
+input.txt{width:100%}
+
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice .sbtn{padding:12px 8px;line-height:1.3}
+.choice .sbtn.on{color:#fff;background:linear-gradient(180deg,var(--b1),var(--b2) 55%,var(--b3));box-shadow:0 3px 0 var(--edge);text-shadow:0 1px 1px rgba(21,93,166,.5)}
+
+.bigcode{text-align:center;margin:16px 0 4px}
+.bigcode b{display:block;font-size:46px;font-weight:800;color:var(--accent);text-shadow:0 2px 0 #fff}
+.bigcode span{font-size:14px;opacity:.8}
+.stack{display:grid;gap:14px;margin-top:16px}
+.stack .btn{min-height:62px;font-size:16px}
+.q{margin-top:18px;padding:14px;border-radius:18px;background:rgba(255,255,255,.6);border:1px solid var(--line)}
+.q b{display:block;margin-bottom:12px;font-size:16px}
+.warnbox{padding:12px 14px;border-radius:16px;background:rgba(255,236,204,.85);border:1px solid #f3cf8d;color:#7a4b06;margin:10px 4px;line-height:1.4}
+.steps{display:flex;gap:6px;margin:6px 4px 4px}
+.steps i{flex:1;height:6px;border-radius:4px;background:rgba(31,127,219,.18)}
+.steps i.on{background:var(--b3)}
+
+/* Dialog */
+.modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(21,93,166,.28)}
+.modal.open{display:flex}
+.dlg{width:100%;max-width:400px;border-radius:24px;padding:18px;background:linear-gradient(180deg,#fff,#EAF5FF);
+  border:1px solid #fff;box-shadow:0 20px 50px rgba(21,93,166,.35)}
+.dlg h4{margin:0 0 8px;font-size:18px}
+.dlg p{margin:0 0 12px;line-height:1.45}
+.dlg .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l9-5"/><rect x="3" y="8" width="18" height="13" rx="3"/><circle cx="8.5" cy="14.5" r="3"/><path d="M14 12.5h4M14 16.5h4"/></svg></div>
+  <div class="ttl"><b>WoMo Radio</b><small>Majority Pembroke · Infrarot</small></div>
+  <button class="round" id="btnSettings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<div class="status" id="status"><span class="dot"></span><span id="statusText">Bereit</span></div>
+
+<main>
+  <section class="card">
+    <div class="powerrow">
+      <button class="btn light" data-k="mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>Stumm</button>
+      <button class="btn power" data-k="power" aria-label="Ein/Aus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.6a8 8 0 1 0 11.4 0"/></svg></button>
+      <button class="btn light" data-k="mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Modus</button>
+    </div>
+    <p class="hint" style="text-align:center;margin-top:10px">Modus wechselt zwischen Internetradio, DAB+, UKW, Bluetooth …</p>
+  </section>
+
+  <section class="card">
+    <h3>Lautstärke</h3>
+    <div class="row r2">
+      <button class="btn vol" data-k="voldown"><span class="big">−</span>Leiser</button>
+      <button class="btn vol" data-k="volup"><span class="big">+</span>Lauter</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Sender &amp; Wiedergabe</h3>
+    <div class="row r4">
+      <button class="btn" data-k="prev"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM19 5v14L9.5 12z"/></svg><small>Zurück</small></button>
+      <button class="btn light" data-k="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5v14l8-7zM14 5h2.5v14H14zM18.5 5H21v14h-2.5z"/></svg><small>Play</small></button>
+      <button class="btn light" data-k="stop"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><small>Stop</small></button>
+      <button class="btn" data-k="next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM5 5v14l9.5-7z"/></svg><small>Vor</small></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Menü &amp; Navigation</h3>
+    <div class="pad">
+      <button class="btn light" data-k="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><small>Home</small></button>
+      <button class="btn" data-k="up" aria-label="Hoch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="btn light" data-k="fav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg><small>Favoriten</small></button>
+      <button class="btn" data-k="left" aria-label="Links / Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="btn okb" data-k="ok">OK</button>
+      <button class="btn" data-k="right" aria-label="Rechts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="btn light" data-k="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><small>Info</small></button>
+      <button class="btn" data-k="down" aria-label="Runter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="btn light" data-k="favadd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5l-2 4.6-5 .7 3.6 3.6-.9 5 4.3-2.3"/><path d="M18 13v8M14 17h8"/></svg><small>Speichern</small></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Senderspeicher<span class="sp"></span><button class="mini" id="btnEditNames">✎ Namen</button></h3>
+    <div class="row r5 preset" id="presets"></div>
+    <p class="hint" id="presetHint">Antippen ruft den Speicherplatz auf. Gedrückt halten wirkt wie langes Drücken an der Fernbedienung.</p>
+  </section>
+
+  <section class="card">
+    <h3>Extras</h3>
+    <div class="row r4">
+      <button class="btn light" data-k="dimmer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><small>Dimmer</small></button>
+      <button class="btn light" data-k="eq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2" fill="#fff"/><circle cx="12" cy="8" r="2" fill="#fff"/><circle cx="18" cy="16" r="2" fill="#fff"/></svg><small>Klang</small></button>
+      <button class="btn light" data-k="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><small>Sleep</small></button>
+      <button class="btn light" data-k="alarm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 1.5M5 4 2.5 6.5M19 4l2.5 2.5"/></svg><small>Wecker</small></button>
+    </div>
+  </section>
+</main>
+
+<!-- Einstellungen -->
+<div class="sheet" id="sheetSettings">
+  <div class="bar"><b>Einstellungen</b><button class="sbtn blue" data-close="sheetSettings">Fertig</button></div>
+  <div class="body" id="settingsBody"></div>
+</div>
+
+<!-- Tastensuche -->
+<div class="sheet" id="sheetSearch">
+  <div class="bar"><b id="searchTitle">Taste suchen</b><button class="sbtn" data-close="sheetSearch">Abbrechen</button></div>
+  <div class="body"><div class="card" id="searchBody"></div></div>
+</div>
+
+<!-- Einrichtungs-Assistent -->
+<div class="sheet" id="sheetWizard">
+  <div class="bar"><b>Einrichtung</b><button class="sbtn" id="wizClose">Später</button></div>
+  <div class="body"><div class="card" id="wizBody"></div></div>
+</div>
+
+<!-- Dialog -->
+<div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
+
+<script>
+(function () {
+'use strict';
+
+/* ================= Infrarot-Brücke ================= */
+var PREVIEW = !window.IR;
+var IRB = window.IR || {
+  available: function () { return false; },
+  frequencies: function () { return ''; },
+  send: function (f, p) { console.log('IR send', f, p); return true; },
+  holdStart: function (f, a, b, c) { console.log('IR hold', f, a); },
+  holdStop: function () {},
+  buzz: function () {}
+};
+var HAS_IR = false;
+try { HAS_IR = !!IRB.available(); } catch (e) { HAS_IR = false; }
+
+/* NEC-Protokoll: 9 ms Puls, 4,5 ms Pause, 32 Bit (niedrigstes Bit zuerst), Stoppbit */
+function necBits(bytes) {
+  var p = [9000, 4500];
+  for (var j = 0; j < bytes.length; j++) {
+    for (var i = 0; i < 8; i++) {
+      p.push(560);
+      p.push(((bytes[j] >> i) & 1) ? 1690 : 560);
+    }
+  }
+  p.push(560);
+  return p;
+}
+function necFrame(addr, sub, cmd) {
+  var a2 = (sub == null || sub < 0) ? (~addr) & 255 : sub & 255;
+  return necBits([addr & 255, a2, cmd & 255, (~cmd) & 255]);
+}
+var NEC_REPEAT = [9000, 2250, 560];
+
+/* ================= Tasten & Codesätze ================= */
+var KEYS = {
+  power: 'Ein/Aus', mute: 'Stumm', mode: 'Modus / Quelle', volup: 'Lauter', voldown: 'Leiser',
+  prev: 'Sender zurück', next: 'Sender vor', play: 'Play / Pause', stop: 'Stop',
+  up: 'Hoch', down: 'Runter', left: 'Links / Zurück', right: 'Rechts', ok: 'OK',
+  home: 'Home / Menü', fav: 'Favoriten aufrufen', favadd: 'Als Favorit speichern', info: 'Info',
+  dimmer: 'Dimmer', eq: 'Klang (EQ)', sleep: 'Sleep-Timer', alarm: 'Wecker',
+  d1: 'Taste 1', d2: 'Taste 2', d3: 'Taste 3', d4: 'Taste 4', d5: 'Taste 5',
+  d6: 'Taste 6', d7: 'Taste 7', d8: 'Taste 8', d9: 'Taste 9', d0: 'Taste 0'
+};
+var GROUPS = [
+  ['Grundfunktionen', ['power', 'mute', 'mode', 'volup', 'voldown']],
+  ['Sender & Wiedergabe', ['prev', 'next', 'play', 'stop']],
+  ['Menü & Navigation', ['up', 'down', 'left', 'right', 'ok', 'home', 'fav', 'favadd', 'info']],
+  ['Zifferntasten', ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9', 'd0']],
+  ['Extras', ['dimmer', 'eq', 'sleep', 'alarm']]
+];
+var DIGITS = { d1: 16, d2: 3, d3: 1, d4: 9, d5: 29, d6: 31, d7: 25, d8: 27, d9: 17, d0: 23 };
+function withDigits(o) { for (var k in DIGITS) o[k] = DIGITS[k]; return o; }
+/* Internetradios dieser Bauart (Magic-Plattform, App „AirMusic Control“) senden NEC mit Adresse 0.
+   Variante A entspricht den Ocean-Digital-Radios, Variante B den Hama-Internetradios. */
+var PROFILES = {
+  A: { name: 'Variante A', hint: 'wie Ocean Digital', codes: withDigits({
+    power: 77, mute: 15, volup: 72, voldown: 5, mode: 13, home: 6, up: 14, down: 26, left: 10, right: 30, ok: 84,
+    prev: 0, next: 28, fav: 64, favadd: 22, sleep: 24, alarm: 21, info: 4 }) },
+  B: { name: 'Variante B', hint: 'wie Hama', codes: withDigits({
+    power: 77, mute: 15, volup: 76, voldown: 72, mode: 0, home: 6, up: 14, down: 26, left: 18, right: 30, ok: 84,
+    play: 4, stop: 5, prev: 22, fav: 28, favadd: 13 }) }
+};
+/* Codes, die bei diesen Fernbedienungen vorkommen – werden bei der Suche zuerst probiert */
+var FAMILY = [77, 15, 72, 76, 5, 13, 0, 6, 14, 26, 10, 18, 30, 84, 28, 22, 64, 4, 24, 21, 2, 7, 8, 11, 12, 19, 20, 65, 66, 67, 68, 69, 70, 71, 73, 74, 75, 78, 79, 80, 81, 82, 83, 85, 86, 87];
+
+/* ================= Speicher ================= */
+var STORE = 'womoradio.v1';
+function defaults() {
+  return { addr: 0, sub: -1, freq: 38000, period: 108, profile: 'A', codes: copy(PROFILES.A.codes), names: {}, setupDone: false };
+}
+function copy(o) { var r = {}; for (var k in o) r[k] = o[k]; return r; }
+var S = defaults();
+try {
+  var saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+  if (saved && typeof saved === 'object') {
+    for (var k in saved) S[k] = saved[k];
+    if (!S.codes) S.codes = copy(PROFILES.A.codes);
+    if (!S.names) S.names = {};
+  }
+} catch (e) {}
+function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+function codeOf(k) { var c = S.codes[k]; return (typeof c === 'number' && c >= 0 && c <= 255) ? c : null; }
+
+/* ================= Hilfen ================= */
+function $(id) { return document.getElementById(id); }
+function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function buzz(ms) { try { IRB.buzz(ms || 15); } catch (e) {} }
+
+var statusTimer = null;
+function baseStatus() {
+  var st = $('status');
+  st.classList.remove('flash');
+  if (PREVIEW) { st.classList.add('warn'); $('statusText').textContent = 'Vorschau im Browser – hier wird nichts gesendet'; return; }
+  if (!HAS_IR) { st.classList.add('warn'); $('statusText').textContent = 'Kein Infrarot-Sender gefunden'; return; }
+  st.classList.remove('warn');
+  $('statusText').textContent = 'Infrarot bereit · ' + PROFILES[S.profile === 'B' ? 'B' : 'A'].name + (S.addr ? ' · Adresse ' + S.addr : '');
+}
+function flash(text) {
+  var st = $('status');
+  st.classList.add('flash');
+  $('statusText').textContent = text;
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(baseStatus, 1400);
+}
+
+function frameCsv(cmd, addr, sub) {
+  return necFrame(addr == null ? S.addr : addr, sub == null ? S.sub : sub, cmd).join(',');
+}
+function sendOnce(cmd, addr, sub) {
+  var ok = false;
+  try { ok = IRB.send(S.freq, frameCsv(cmd, addr, sub)); } catch (e) { ok = false; }
+  buzz(20);
+  return ok;
+}
+
+/* ================= Knöpfe der Fernbedienung ================= */
+var editNames = false;
+function pressKey(k) {
+  var c = codeOf(k);
+  if (c == null) { askUnset(k); return false; }
+  try { IRB.holdStart(S.freq, frameCsv(c), NEC_REPEAT.join(','), S.period); } catch (e) {}
+  buzz(15);
+  var label = KEYS[k];
+  if (k.charAt(0) === 'd') { var n = S.names[k]; label = 'Speicher ' + k.substring(1) + (n ? ' · ' + n : ''); }
+  flash('📡 ' + label);
+  return true;
+}
+function releaseKey() { try { IRB.holdStop(); } catch (e) {} }
+
+/* Senden erst nach kurzer Verzögerung – so löst Scrollen über die Knöpfe nichts aus */
+function bindKey(el) {
+  var k = el.getAttribute('data-k');
+  var timer = null, active = false, sx = 0, sy = 0, pid = null;
+  function cancel() { if (timer) { clearTimeout(timer); timer = null; } }
+  function down() { el.classList.add('down'); }
+  function up() { el.classList.remove('down'); }
+  el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  el.addEventListener('pointerdown', function (e) {
+    if (e.button && e.button !== 0) return;
+    if (editNames && k.charAt(0) === 'd') { renamePreset(k); return; }
+    pid = e.pointerId; sx = e.clientX; sy = e.clientY; active = false;
+    down();
+    cancel();
+    timer = setTimeout(function () { timer = null; active = pressKey(k); }, 90);
+  });
+  el.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== pid) return;
+    if (timer && (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12)) { cancel(); up(); }
+  });
+  el.addEventListener('pointerup', function (e) {
+    if (e.pointerId !== pid) return;
+    if (timer) { cancel(); active = pressKey(k); }
+    up();
+    if (active) { releaseKey(); active = false; }
+    pid = null;
+  });
+  el.addEventListener('pointercancel', function () {
+    cancel(); up();
+    if (active) { releaseKey(); active = false; }
+    pid = null;
+  });
+}
+
+function renderPresets() {
+  var box = $('presets'), h = '';
+  var order = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9', 'd0'];
+  for (var i = 0; i < order.length; i++) {
+    var k = order[i], n = S.names[k] || '';
+    h += '<button class="btn' + (i % 2 ? '' : '') + '" data-k="' + k + '"><span class="num">' + k.substring(1) + '</span><span class="nm">' + (n ? esc(n) : (editNames ? 'Name…' : '&nbsp;')) + '</span></button>';
+  }
+  box.innerHTML = h;
+  box.classList.toggle('editing', editNames);
+  var els = box.querySelectorAll('[data-k]');
+  for (var j = 0; j < els.length; j++) bindKey(els[j]);
+  markUnset();
+}
+function markUnset() {
+  var els = document.querySelectorAll('main [data-k]');
+  for (var i = 0; i < els.length; i++) els[i].classList.toggle('unset', codeOf(els[i].getAttribute('data-k')) == null);
+}
+
+$('btnEditNames').addEventListener('click', function () {
+  editNames = !editNames;
+  this.textContent = editNames ? '✓ Fertig' : '✎ Namen';
+  $('presetHint').textContent = editNames
+    ? 'Tippe einen Speicherplatz an, um ihm einen Namen zu geben (z. B. „WDR 2“).'
+    : 'Antippen ruft den Speicherplatz auf. Gedrückt halten wirkt wie langes Drücken an der Fernbedienung.';
+  renderPresets();
+});
+
+function renamePreset(k) {
+  modal({
+    title: 'Speicherplatz ' + k.substring(1),
+    text: 'Welcher Sender liegt auf diesem Platz?',
+    input: 'text', value: S.names[k] || '', placeholder: 'z. B. WDR 2',
+    okText: 'Speichern',
+    onOk: function (v) { v = (v || '').trim().substring(0, 24); if (v) S.names[k] = v; else delete S.names[k]; save(); renderPresets(); }
+  });
+}
+
+/* ================= Dialog ================= */
+var modalOnOk = null, modalOpenedAt = 0;
+function modal(o) {
+  var h = '<h4>' + esc(o.title) + '</h4>';
+  if (o.text) h += '<p>' + o.text + '</p>';
+  if (o.input) h += '<input id="dlgIn" class="' + (o.input === 'number' ? 'num' : 'txt') + '" ' +
+    (o.input === 'number' ? 'type="number" inputmode="numeric" min="0" max="255" style="width:100%"' : 'type="text"') +
+    ' value="' + esc(o.value == null ? '' : o.value) + '" placeholder="' + esc(o.placeholder || '') + '">';
+  h += '<div class="acts">';
+  if (o.cancelText !== false) h += '<button class="sbtn" id="dlgNo">' + esc(o.cancelText || 'Abbrechen') + '</button>';
+  h += '<button class="sbtn blue" id="dlgOk">' + esc(o.okText || 'OK') + '</button></div>';
+  $('dlg').innerHTML = h;
+  $('modal').classList.add('open');
+  modalOpenedAt = Date.now();
+  modalOnOk = o.onOk || null;
+  var inp = $('dlgIn');
+  if (inp) setTimeout(function () { inp.focus(); inp.select && inp.select(); }, 80);
+  if ($('dlgNo')) $('dlgNo').onclick = closeModal;
+  $('dlgOk').onclick = function () {
+    var v = inp ? inp.value : null, fn = modalOnOk;
+    closeModal();
+    if (fn) fn(v);
+  };
+}
+function closeModal() { $('modal').classList.remove('open'); modalOnOk = null; }
+/* Tipp neben den Dialog schließt ihn – aber nicht der Klick, der ihn gerade erst geöffnet hat */
+$('modal').addEventListener('click', function (e) { if (e.target === this && Date.now() - modalOpenedAt > 500) closeModal(); });
+
+function askUnset(k) {
+  modal({
+    title: 'Taste noch nicht eingerichtet',
+    text: 'Für „' + esc(KEYS[k]) + '“ ist noch kein Code hinterlegt. Soll die App den passenden Code mit dir suchen?',
+    okText: 'Jetzt suchen',
+    onOk: function () { openSearch(k); }
+  });
+}
+
+/* ================= Ebenen ================= */
+function openSheet(id) { $(id).classList.add('open'); }
+function closeSheet(id) { $(id).classList.remove('open'); }
+function isOpen(id) { return $(id).classList.contains('open'); }
+var closers = document.querySelectorAll('[data-close]');
+for (var ci = 0; ci < closers.length; ci++) {
+  closers[ci].addEventListener('click', function () { closeSheet(this.getAttribute('data-close')); afterChange(); });
+}
+function afterChange() { markUnset(); baseStatus(); if (isOpen('sheetSettings')) renderSettings(); }
+
+/* Zurück-Taste des Handys */
+window.onBack = function () {
+  if ($('modal').classList.contains('open')) { closeModal(); return true; }
+  if (isOpen('sheetSearch')) { closeSheet('sheetSearch'); afterChange(); return true; }
+  if (isOpen('sheetWizard')) { finishWizard(); return true; }
+  if (isOpen('sheetSettings')) { closeSheet('sheetSettings'); afterChange(); return true; }
+  if (editNames) { $('btnEditNames').click(); return true; }
+  return false;
+};
+
+/* ================= Einstellungen ================= */
+$('btnSettings').addEventListener('click', function () { renderSettings(); openSheet('sheetSettings'); });
+
+function renderSettings() {
+  var h = '';
+  h += '<div class="card"><h3>Einrichtung</h3>' +
+       '<p>Der Assistent testet Ein/Aus und Lautstärke und wählt den passenden Codesatz.</p>' +
+       '<button class="sbtn blue" id="setWizard" style="width:100%;padding:13px">Einrichtungs-Assistent starten</button></div>';
+
+  h += '<div class="card"><h3>Codesatz</h3><div class="choice">';
+  ['A', 'B'].forEach(function (p) {
+    h += '<button class="sbtn' + (S.profile === p ? ' on' : '') + '" data-prof="' + p + '">' + PROFILES[p].name + '<br><small>' + PROFILES[p].hint + '</small></button>';
+  });
+  h += '</div><p class="hint">Ein/Aus, Stumm und die Zifferntasten sind bei beiden gleich. Beim Wechsel werden einzeln gesuchte Tasten zurückgesetzt.</p></div>';
+
+  GROUPS.forEach(function (g) {
+    h += '<div class="card"><h3>' + esc(g[0]) + '</h3>';
+    g[1].forEach(function (k) {
+      var c = codeOf(k);
+      var lab = KEYS[k] + (k.charAt(0) === 'd' && S.names[k] ? ' · ' + S.names[k] : '');
+      h += '<div class="krow"><div class="kl">' + esc(lab) +
+           '<span class="kc' + (c == null ? ' none' : '') + '">' + (c == null ? 'noch nicht eingerichtet' : 'Code ' + c) + '</span></div>' +
+           (c == null ? '' : '<button class="sbtn" data-test="' + k + '">Test</button>') +
+           '<button class="sbtn blue" data-search="' + k + '">Suchen</button>' +
+           '<button class="sbtn" data-edit="' + k + '" aria-label="Code eingeben">✎</button></div>';
+    });
+    h += '</div>';
+  });
+
+  h += '<div class="card"><h3>Experten</h3>' +
+    field('addr', 'Geräteadresse', 'Standard 0', S.addr) +
+    field('sub', 'Zweites Adressbyte', '−1 = Standard (umgekehrte Adresse)', S.sub) +
+    field('freqk', 'Trägerfrequenz (kHz)', 'Standard 38', Math.round(S.freq / 1000)) +
+    field('period', 'Wiederholabstand (ms)', 'beim Gedrückthalten, Standard 108', S.period) +
+    '<div style="display:grid;gap:10px;margin-top:12px">' +
+    '<button class="sbtn" id="setAddrSearch" style="padding:12px">Geräteadresse suchen (mit Ein/Aus)</button>' +
+    '<button class="sbtn" id="setReset" style="padding:12px">Alles zurücksetzen</button></div>' +
+    '<p class="hint">Sender: ' + (HAS_IR ? 'eingebauter Infrarot-Sender' + (IRB.frequencies() ? ' (' + esc(IRB.frequencies()) + ' Hz)' : '') : 'nicht gefunden') + '</p></div>';
+
+  h += '<div class="card"><h3>Tipps</h3><ul>' +
+    '<li>Der Infrarot-Sender sitzt an der Oberkante des Handys – damit aufs Radio zielen.</li>' +
+    '<li>Gut sind 1 bis 4 Meter mit freier Sicht. Direkte Sonne stört Infrarot.</li>' +
+    '<li>Graue Knöpfe mit „?“ sind noch nicht eingerichtet – einfach antippen und suchen lassen.</li>' +
+    '</ul></div>';
+
+  var body = $('settingsBody');
+  body.innerHTML = h;
+
+  $('setWizard').onclick = function () { closeSheet('sheetSettings'); startWizard(); };
+  $('setAddrSearch').onclick = function () { openAddrSearch(null); };
+  $('setReset').onclick = function () {
+    modal({ title: 'Alles zurücksetzen?', text: 'Codes, Adresse und Sendernamen gehen dabei verloren.', okText: 'Zurücksetzen',
+      onOk: function () { S = defaults(); save(); renderPresets(); afterChange(); } });
+  };
+  var b = body.querySelectorAll('[data-prof]');
+  for (var i = 0; i < b.length; i++) b[i].onclick = function () {
+    var p = this.getAttribute('data-prof');
+    if (p === S.profile) return;
+    modal({ title: PROFILES[p].name + ' übernehmen?', text: 'Alle Tasten werden auf ' + PROFILES[p].name + ' (' + PROFILES[p].hint + ') gesetzt.', okText: 'Übernehmen',
+      onOk: function () { setProfile(p); afterChange(); } });
+  };
+  b = body.querySelectorAll('[data-test]');
+  for (i = 0; i < b.length; i++) b[i].onclick = function () { var k = this.getAttribute('data-test'); sendOnce(codeOf(k)); flash('📡 Test: ' + KEYS[k]); };
+  b = body.querySelectorAll('[data-search]');
+  for (i = 0; i < b.length; i++) b[i].onclick = function () { openSearch(this.getAttribute('data-search')); };
+  b = body.querySelectorAll('[data-edit]');
+  for (i = 0; i < b.length; i++) b[i].onclick = function () {
+    var k = this.getAttribute('data-edit');
+    modal({ title: KEYS[k], text: 'Code von 0 bis 255 eingeben. Leer lassen = Taste nicht belegt.', input: 'number', value: codeOf(k), okText: 'Speichern',
+      onOk: function (v) {
+        v = String(v == null ? '' : v).trim();
+        if (v === '') S.codes[k] = null;
+        else { var n = parseInt(v, 10); if (isNaN(n) || n < 0 || n > 255) return; S.codes[k] = n; }
+        save(); afterChange();
+      } });
+  };
+  bindField('addr', 0, 255, function (v) { S.addr = v; });
+  bindField('sub', -1, 255, function (v) { S.sub = v; });
+  bindField('freqk', 30, 60, function (v) { S.freq = v * 1000; });
+  bindField('period', 40, 250, function (v) { S.period = v; });
+}
+function field(id, label, sub, val) {
+  return '<div class="field"><label for="f_' + id + '">' + esc(label) + '<small>' + esc(sub) + '</small></label>' +
+         '<input class="num" id="f_' + id + '" type="number" inputmode="numeric" value="' + esc(val) + '"></div>';
+}
+function bindField(id, min, max, set) {
+  var el = $('f_' + id);
+  el.addEventListener('change', function () {
+    var n = parseInt(el.value, 10);
+    if (isNaN(n)) n = min;
+    n = Math.max(min, Math.min(max, n));
+    el.value = n; set(n); save(); baseStatus();
+  });
+}
+function setProfile(p) {
+  S.profile = p;
+  S.codes = copy(PROFILES[p].codes);
+  save();
+}
+
+/* ================= Suche (Taste oder Geräteadresse) ================= */
+var SR = null;
+function openSearch(k) {
+  var used = {};
+  for (var kk in S.codes) if (kk !== k && codeOf(kk) != null) used[S.codes[kk]] = true;
+  var list = [];
+  function add(c) { if (typeof c === 'number' && c >= 0 && c <= 255 && list.indexOf(c) < 0) list.push(c); }
+  [PROFILES.A.codes[k], PROFILES.B.codes[k], codeOf(k)].forEach(function (c) { if (!used[c]) add(c); });
+  FAMILY.forEach(function (c) { if (!used[c]) add(c); });
+  for (var c = 0; c < 256; c++) if (!used[c]) add(c);
+  for (c = 0; c < 256; c++) add(c); // von anderen Tasten belegte Codes ganz zum Schluss
+  SR = { mode: 'key', key: k, list: list, i: -1 };
+  $('searchTitle').textContent = 'Suchen: ' + KEYS[k];
+  renderSearch();
+  openSheet('sheetSearch');
+}
+function openAddrSearch(onDone) {
+  var list = [S.addr];
+  for (var a = 0; a < 256; a++) if (list.indexOf(a) < 0) list.push(a);
+  SR = { mode: 'addr', list: list, i: -1, cmd: codeOf('power') == null ? 77 : codeOf('power'), onDone: onDone };
+  $('searchTitle').textContent = 'Geräteadresse suchen';
+  renderSearch();
+  openSheet('sheetSearch');
+}
+function renderSearch() {
+  var cur = SR.i >= 0 ? SR.list[SR.i] : null;
+  var h = '';
+  if (SR.mode === 'key') {
+    h += '<p>Richte die Oberkante des Handys auf das Radio. Tippe auf <b>„Nächsten Code senden“</b> und schau, was das Radio macht.</p>' +
+         '<p>Macht es genau das, was <b>„' + esc(KEYS[SR.key]) + '“</b> tun soll, tippe auf <b>„Passt!“</b>.</p>';
+  } else {
+    h += '<p>Jeder Versuch schickt <b>Ein/Aus</b> an eine andere Geräteadresse. Schaltet sich das Radio ein oder aus, tippe auf <b>„Passt!“</b>.</p>';
+  }
+  h += '<div class="bigcode"><b>' + (cur == null ? '–' : (SR.mode === 'addr' ? 'Adr. ' : '') + cur) + '</b><span>' +
+       (cur == null ? 'Noch nichts gesendet' : 'Versuch ' + (SR.i + 1) + ' von ' + SR.list.length) + '</span></div>';
+  h += '<div class="stack">' +
+       '<button class="btn" id="srNext"><span>Nächsten Code senden ›</span></button>' +
+       '<div class="row r2"><button class="btn light" id="srPrev">‹ Vorheriger</button><button class="btn light" id="srAgain">Nochmal senden</button></div>' +
+       '<button class="btn" id="srOk" style="min-height:70px;font-size:18px">✓ Passt!</button></div>';
+  $('searchBody').innerHTML = h;
+  $('srNext').onclick = function () { if (SR.i < SR.list.length - 1) SR.i++; srSend(); };
+  $('srPrev').onclick = function () { if (SR.i > 0) SR.i--; if (SR.i >= 0) srSend(); };
+  $('srAgain').onclick = function () { if (SR.i < 0) SR.i = 0; srSend(); };
+  $('srOk').onclick = srAccept;
+}
+function srSend() {
+  var v = SR.list[SR.i];
+  if (SR.mode === 'key') sendOnce(v); else sendOnce(SR.cmd, v, -1);
+  renderSearch();
+}
+function srAccept() {
+  if (SR.i < 0) {
+    modal({ title: 'Erst senden', text: 'Tippe zuerst auf „Nächsten Code senden“ und schau, ob das Radio reagiert.', cancelText: false, okText: 'OK' });
+    return;
+  }
+  var v = SR.list[SR.i];
+  if (SR.mode === 'key') {
+    S.codes[SR.key] = v; save();
+    flash('✓ ' + KEYS[SR.key] + ' = Code ' + v);
+    closeSheet('sheetSearch'); afterChange();
+  } else {
+    S.addr = v; S.sub = -1; save();
+    flash('✓ Geräteadresse ' + v);
+    var fn = SR.onDone;
+    closeSheet('sheetSearch'); afterChange();
+    if (fn) fn();
+  }
+}
+
+/* ================= Einrichtungs-Assistent ================= */
+var W = { step: 'start', sent: false, note: '' };
+function startWizard() { W = { step: 'start', sent: false, note: '' }; renderWizard(); openSheet('sheetWizard'); }
+function finishWizard() { S.setupDone = true; save(); closeSheet('sheetWizard'); afterChange(); }
+$('wizClose').addEventListener('click', finishWizard);
+
+function wizGo(step) { W.step = step; W.sent = false; renderWizard(); }
+function bar(n) { return '<div class="steps"><i class="' + (n >= 1 ? 'on' : '') + '"></i><i class="' + (n >= 2 ? 'on' : '') + '"></i><i class="' + (n >= 3 ? 'on' : '') + '"></i></div>'; }
+
+function renderWizard() {
+  var h = '', s = W.step;
+  if (s === 'start') {
+    h = bar(0) + '<h2>Willkommen!</h2>' +
+      '<p>In zwei kurzen Tests findet die App heraus, welche Codes dein <b>Majority Pembroke</b> versteht.</p><ul>' +
+      '<li>Radio am Netzteil – Standby ist in Ordnung.</li>' +
+      '<li>Handy mit der <b>Oberkante</b> (dort sitzt der Infrarot-Sender) auf die Vorderseite des Radios richten.</li>' +
+      '<li>Abstand 1 bis 3 Meter.</li></ul>' +
+      (!HAS_IR && !PREVIEW ? '<div class="warnbox">Dieses Handy meldet keinen Infrarot-Sender. Die Tests werden dann nicht funktionieren.</div>' : '') +
+      '<div class="stack"><button class="btn" data-w="go:power">Los geht’s</button></div>';
+  } else if (s === 'power') {
+    h = bar(1) + '<h2>Test 1: Ein/Aus</h2><p>Tippe auf den Knopf und schau aufs Radio.</p>' +
+      '<div class="stack"><button class="btn" data-w="sendPower" style="min-height:76px">Ein/Aus senden</button></div>' +
+      (W.sent ? '<div class="q"><b>Hat sich das Radio ein- oder ausgeschaltet?</b><div class="row r2">' +
+        '<button class="btn" data-w="go:vol">Ja</button><button class="btn light" data-w="go:nopower">Nein</button></div></div>' : '');
+  } else if (s === 'nopower') {
+    h = bar(1) + '<h2>Nichts passiert?</h2><ul>' +
+      '<li>Näher rangehen (etwa 1 m) und direkt aufs Display des Radios zielen.</li>' +
+      '<li>Direktes Sonnenlicht stört Infrarot – notfalls abschatten.</li>' +
+      '<li>Klappt die Original-Fernbedienung? Dann ist der Empfänger des Radios in Ordnung.</li></ul>' +
+      '<div class="stack"><button class="btn" data-w="go:power">Nochmal testen</button>' +
+      '<button class="btn light" data-w="addr">Andere Geräteadressen durchprobieren</button></div>';
+  } else if (s === 'vol') {
+    h = bar(2) + '<h2>Test 2: Lautstärke</h2><p>Das Radio muss jetzt <b>eingeschaltet</b> sein. Tippe auf den Knopf und achte auf die Lautstärke-Anzeige im Display.</p>' +
+      '<div class="stack"><button class="btn" data-w="sendVolA" style="min-height:76px">Testsignal senden</button></div>' +
+      (W.sent ? '<div class="q"><b>Was ist passiert?</b><div class="row r3">' +
+        '<button class="btn" data-w="prof:A">Lauter</button><button class="btn" data-w="prof:B">Leiser</button><button class="btn light" data-w="go:vol2">Nichts</button></div></div>' : '');
+  } else if (s === 'vol2') {
+    h = bar(2) + '<h2>Test 2: zweites Signal</h2><p>Noch ein Versuch mit dem anderen Codesatz.</p>' +
+      '<div class="stack"><button class="btn" data-w="sendVolB" style="min-height:76px">Zweites Testsignal senden</button></div>' +
+      (W.sent ? '<div class="q"><b>Wurde das Radio lauter?</b><div class="row r2">' +
+        '<button class="btn" data-w="prof:B">Ja, lauter</button><button class="btn light" data-w="unsure">Nein</button></div></div>' : '');
+  } else if (s === 'done') {
+    h = bar(3) + '<h2>Fertig!</h2><p>Dein Radio nutzt <b>' + PROFILES[S.profile].name + '</b> (' + PROFILES[S.profile].hint + ').</p>' +
+      (W.note ? '<div class="warnbox">' + W.note + '</div>' : '') +
+      '<p>Ein/Aus, Lautstärke, Stumm und die Zifferntasten sind damit eingestellt.</p>' +
+      '<p>Macht eine andere Taste nicht das Richtige oder ist sie grau: <b>⚙ → Suchen</b> bei dieser Taste. Die App probiert dann die Codes nacheinander durch.</p>' +
+      '<div class="stack"><button class="btn" data-w="finish">Zur Fernbedienung</button></div>';
+  }
+  var body = $('wizBody');
+  body.innerHTML = h;
+  var b = body.querySelectorAll('[data-w]');
+  for (var i = 0; i < b.length; i++) b[i].onclick = wizAct;
+}
+function wizAct() {
+  var a = this.getAttribute('data-w');
+  if (a.indexOf('go:') === 0) { wizGo(a.substring(3)); return; }
+  if (a === 'sendPower') { sendOnce(codeOf('power') == null ? 77 : codeOf('power')); W.sent = true; renderWizard(); return; }
+  if (a === 'sendVolA') { sendOnce(PROFILES.A.codes.volup); W.sent = true; renderWizard(); return; }
+  if (a === 'sendVolB') { sendOnce(PROFILES.B.codes.volup); W.sent = true; renderWizard(); return; }
+  if (a.indexOf('prof:') === 0) { setProfile(a.substring(5)); W.note = ''; wizGo('done'); return; }
+  if (a === 'unsure') {
+    setProfile('A');
+    W.note = 'Die Lautstärke hat bei keinem der beiden Signale reagiert. Such die Tasten „Lauter“ und „Leiser“ bitte einzeln (⚙ → Suchen).';
+    wizGo('done'); return;
+  }
+  if (a === 'addr') { openAddrSearch(function () { wizGo('vol'); }); return; }
+  if (a === 'finish') { finishWizard(); return; }
+}
+
+/* ================= Start ================= */
+var keyEls = document.querySelectorAll('main [data-k]');
+for (var ki = 0; ki < keyEls.length; ki++) bindKey(keyEls[ki]);
+renderPresets();
+baseStatus();
+if (!S.setupDone) startWizard();
+
+})();
+</script>
+</body>
+</html>

@@ -375,13 +375,13 @@ var DIGITS = { d1: 16, d2: 3, d3: 1, d4: 9, d5: 29, d6: 31, d7: 25, d8: 27, d9: 
 function withDigits(o) { for (var k in DIGITS) o[k] = DIGITS[k]; return o; }
 var PROFILES = {
   A: { name: 'Variante A', hint: 'wie Ocean Digital', codes: withDigits({
-    power: 77, mute: 15, volup: 72, voldown: 5, mode: 13, home: 6, up: 14, down: 26, left: 10, right: 30, ok: 84,
+    power: 49, mute: 15, volup: 72, voldown: 5, mode: 13, home: 6, up: 14, down: 26, left: 10, right: 30, ok: 84,
     prev: 0, next: 28, fav: 64, favadd: 22, sleep: 24, alarm: 21, info: 4 }) },
   B: { name: 'Variante B', hint: 'wie Hama', codes: withDigits({
-    power: 77, mute: 15, volup: 76, voldown: 72, mode: 0, home: 6, up: 14, down: 26, left: 18, right: 30, ok: 84,
+    power: 49, mute: 15, volup: 76, voldown: 72, mode: 0, home: 6, up: 14, down: 26, left: 18, right: 30, ok: 84,
     play: 4, stop: 5, prev: 22, fav: 28, favadd: 13 }) }
 };
-var FAMILY = [77, 15, 72, 76, 5, 13, 0, 6, 14, 26, 10, 18, 30, 84, 28, 22, 64, 4, 24, 21, 2, 7, 8, 11, 12, 19, 20, 65, 66, 67, 68, 69, 70, 71, 73, 74, 75, 78, 79, 80, 81, 82, 83, 85, 86, 87];
+var FAMILY = [49, 77, 15, 72, 76, 5, 13, 0, 6, 14, 26, 10, 18, 30, 84, 28, 22, 64, 4, 24, 21, 2, 7, 8, 11, 12, 19, 20, 65, 66, 67, 68, 69, 70, 71, 73, 74, 75, 78, 79, 80, 81, 82, 83, 85, 86, 87];
 
 /* ================= Speicher ================= */
 var STORE = 'womoradio.v1';
@@ -421,7 +421,7 @@ function baseStatus() {
   $('sub').textContent = 'Majority Pembroke · ' + (isNet() ? 'WLAN' : 'Infrarot');
   if (isNet()) {
     if (!S.ip) return setStatus('Noch kein Radio verbunden · hier antippen', true);
-    if (NET.online === false) return setStatus('Radio aus oder nicht erreichbar', true);
+    if (NET.online === false) return setStatus(canIrPower() ? 'Radio aus · Ein/Aus schaltet per Infrarot ein' : 'Radio aus oder nicht erreichbar', true);
     return setStatus((NET.online ? 'Verbunden · ' : 'Verbinde … · ') + S.ip, false);
   }
   if (PREVIEW) return setStatus('Vorschau im Browser – hier wird nichts gesendet', true);
@@ -440,6 +440,18 @@ $('status').addEventListener('click', function () {
   if (isNet() && !S.ip) startNetWizard('nstart');
   else if (isNet() && NET.online === false) explainOff();
 });
+function irPowerCode() { var c = codeOf('power'); return c == null ? 49 : c; }
+function canIrPower() { return HAS_IR || PREVIEW; }
+/* Radio im Standby (WLAN aus): per Infrarot einschalten, dann schnell neu verbinden */
+function powerOnIr() {
+  sendOnce(irPowerCode());
+  flash('📡 Einschalten per Infrarot …');
+  NET.fastUntil = Date.now() + 45000;
+  $('nowStation').textContent = 'Radio startet …';
+  $('nowTrack').textContent = 'Die App verbindet sich gleich per WLAN. Passiert nichts, Handy-Oberkante aufs Radio richten und nochmal Ein/Aus tippen.';
+  $('nowChips').innerHTML = '';
+  schedulePoll(2500);
+}
 function explainOff() {
   modal({ title: 'Radio aus oder im Standby',
     text: 'Im Standby schaltet das Pembroke sein WLAN ab. <b>Einschalten</b> geht deshalb nur mit der Fernbedienung oder der Taste am Radio. ' +
@@ -461,7 +473,7 @@ function sendOnce(cmd, addr, sub) {
 
 /* ================= WLAN: Anfragen ans Radio ================= */
 /* Das Radio verträgt nur eine Anfrage zur Zeit – daher eine Warteschlange mit Pause dazwischen. */
-var NET = { seq: 0, cbs: {}, q: [], busy: false, gap: 500, online: null, fails: 0, hold: null, inited: false, curName: '', wasOffline: false };
+var NET = { seq: 0, cbs: {}, q: [], busy: false, gap: 500, online: null, fails: 0, hold: null, inited: false, curName: '', wasOffline: false, fastUntil: 0 };
 window.__httpDone = function (id, code, body) {
   var cb = NET.cbs[id];
   if (!cb) return;
@@ -570,7 +582,8 @@ var pollTimer = null;
 function schedulePoll(ms) { clearTimeout(pollTimer); pollTimer = setTimeout(poll, ms); }
 function poll() {
   clearTimeout(pollTimer);
-  pollTimer = setTimeout(poll, 5000);
+  pollTimer = setTimeout(poll, Date.now() < NET.fastUntil && NET.online !== true ? 2000 : 5000);
+  if (NET.fastUntil && Date.now() > NET.fastUntil) { NET.fastUntil = 0; if (NET.online === false) showOffline(); }
   if (!isNet() || !S.ip || document.hidden) return;
   netReq('/background_play_status', { poll: true, timeout: 3500, done: function (code, body) {
     if (code === 200 && /<sid>|<vol>/i.test(body)) showNow(body);
@@ -591,8 +604,11 @@ function showNow(x) {
   $('nowChips').innerHTML = chips;
 }
 function showOffline() {
+  if (Date.now() < NET.fastUntil) return; // gerade per Infrarot eingeschaltet – Radio startet noch
   $('nowStation').textContent = 'Radio aus oder im Standby';
-  $('nowTrack').textContent = 'Im Standby ist sein WLAN aus. Mit der Fernbedienung einschalten – die App verbindet sich dann von selbst.';
+  $('nowTrack').textContent = canIrPower()
+    ? 'Tippe auf Ein/Aus und richte dabei die Oberkante des Handys aufs Radio – es wird per Infrarot eingeschaltet.'
+    : 'Im Standby ist sein WLAN aus. Mit der Fernbedienung einschalten – die App verbindet sich dann von selbst.';
   $('nowIco').classList.remove('play');
   $('nowChips').innerHTML = '<button class="sbtn blue" id="btnRescan">Radio neu suchen</button><button class="sbtn" id="btnDiag">Verbindung prüfen</button>';
   $('btnRescan').onclick = function () { startNetWizard('nstart'); };
@@ -691,8 +707,12 @@ function pressKeyNet(k) {
   var num = NETKEYS[k];
   if (num == null) return false;
   if (!S.ip) { startNetWizard('nstart'); return false; }
+  if (k === 'power' && NET.online !== true) {
+    if (canIrPower()) { buzz(15); powerOnIr(); return true; }
+    if (NET.online === false) { explainOff(); return false; }
+  }
   if (NET.online === false) {
-    if (k === 'power') explainOff(); else flash('⚠ Radio ist aus – erst mit der Fernbedienung einschalten');
+    flash(canIrPower() ? '⚠ Radio ist aus – erst mit Ein/Aus einschalten' : '⚠ Radio ist aus – erst mit der Fernbedienung einschalten');
     return false;
   }
   buzz(15);
@@ -869,9 +889,13 @@ function renderSettings() {
       '<input class="num" id="f_ip" type="text" inputmode="decimal" style="width:150px" value="' + esc(S.ip) + '" placeholder="192.168.…"></div>' +
       '<div class="row r2" style="margin-top:12px"><button class="sbtn blue" id="setScan" style="padding:12px">Radio suchen</button>' +
       '<button class="sbtn" id="setTest" style="padding:12px">Verbindung testen</button></div>' +
-      '<p class="hint">Handy: ' + esc(myIps() || 'keine WLAN-Adresse') + '. Handy und Radio müssen im selben WLAN sein.</p></div>';
+      '<p class="hint">Handy: ' + esc(myIps() || 'keine WLAN-Adresse') + '. Handy und Radio müssen im selben WLAN sein.</p></div>' +
+      '<div class="card"><h3>Einschalten per Infrarot</h3>' +
+      '<div class="krow"><div class="kl">Ein/Aus-Code<span class="kc">Code ' + irPowerCode() + (S.addr ? ' · Adresse ' + S.addr : '') + '</span></div>' +
+      '<button class="sbtn" id="setIrTest">Test</button><button class="sbtn" id="setIrEdit" aria-label="Code eingeben">✎</button></div>' +
+      '<p class="hint">Im Standby hat das Radio kein WLAN. Dann schaltet die App es per Infrarot ein und verbindet sich danach übers WLAN.</p></div>';
     h += '<div class="card"><h3>Tipps</h3><ul>' +
-      '<li>Im Standby schaltet das Radio sein WLAN ab. Einschalten also mit der Fernbedienung oder am Gerät – danach geht alles über die App.</li>' +
+      '<li>Im Standby schaltet das Radio sein WLAN ab. Ein/Aus schaltet es dann per Infrarot ein – Handy-Oberkante aufs Radio richten.</li>' +
       '<li>Nutze die AirMusic-App nicht gleichzeitig – das Radio verträgt nur eine Steuerung auf einmal.</li>' +
       '<li>Im Wohnmobil ist es ein anderes WLAN als zu Hause: einfach „Radio suchen“ tippen.</li></ul></div>';
   } else {
@@ -929,6 +953,11 @@ function renderSettings() {
       S.ip = v; S.netName = ''; save(); connectNet(); renderSettings();
     });
     $('setScan').onclick = function () { closeSheet('sheetSettings'); startNetWizard('nscan'); };
+    $('setIrTest').onclick = function () { sendOnce(irPowerCode()); flash('📡 Test: Ein/Aus per Infrarot'); };
+    $('setIrEdit').onclick = function () {
+      modal({ title: 'Ein/Aus-Code (Infrarot)', text: 'Code von 0 bis 255. Für dein Pembroke ist es 49.', input: 'number', value: irPowerCode(), okText: 'Speichern',
+        onOk: function (v) { var n = parseInt(v, 10); if (isNaN(n) || n < 0 || n > 255) return; S.codes.power = n; save(); renderSettings(); } });
+    };
     $('setTest').onclick = function () {
       if (!S.ip) { flash('⚠ Erst eine Adresse eingeben oder suchen'); return; }
       runDiag();
@@ -1067,7 +1096,7 @@ function runDiag() {
   var res = [];
   $('searchTitle').textContent = 'Verbindung prüfen';
   function render(done) {
-    var h = '<p>Handy: <b>' + esc(myIps() || '–') + '</b><br>Radio: <b>' + esc(S.ip) + '</b><br>App-Version: <b>1.0.4</b> · http erlaubt: <b>' + (clear ? 'ja' : 'nein') + '</b></p>';
+    var h = '<p>Handy: <b>' + esc(myIps() || '–') + '</b><br>Radio: <b>' + esc(S.ip) + '</b><br>App-Version: <b>1.0.5</b> · http erlaubt: <b>' + (clear ? 'ja' : 'nein') + '</b></p>';
     DIAG.forEach(function (d, i) {
       var r = res[i];
       h += '<div class="krow"><div class="kl">' + (r ? (r.code === 200 ? '✅ ' : '❌ ') : '⏳ ') + esc(d[0]) +
@@ -1183,7 +1212,7 @@ function renderWizard() {
       '<li>Oben siehst du, welcher Sender läuft und wie laut es ist.</li>' +
       '<li>Unter <b>Favoriten im Radio</b> stehen deine Internetradio-Sender mit Namen – antippen spielt sie ab.</li>' +
       '<li>Unter <b>Quelle</b> wechselst du direkt zu DAB+, UKW, Bluetooth …</li>' +
-      '<li><b>Einschalten</b> geht nur mit der Fernbedienung oder am Gerät, weil das Radio im Standby kein WLAN hat. Danach verbindet sich die App von selbst.</li>' +
+      '<li><b>Einschalten:</b> Im Standby hat das Radio kein WLAN. Ein/Aus schaltet es dann per Infrarot ein (Code 49) – Handy-Oberkante aufs Radio richten. Danach verbindet sich die App von selbst.</li>' +
       '<li>Im Wohnmobil ist es ein anderes WLAN: Steht oben „nicht erreichbar“, einfach antippen und neu suchen.</li></ul>' +
       '<div class="stack"><button class="btn" data-w="finish">Zur Fernbedienung</button></div>';
   /* ---- Infrarot ---- */
@@ -1282,6 +1311,12 @@ if (isNet()) {
   if (S.ip) connectNet(); else startNetWizard('nstart');
 } else if (!S.setupDone) {
   startWizard();
+} else if (S.ip && !S.hybridAsked) {
+  S.hybridAsked = true; save();
+  modal({ title: 'Neu: WLAN + Infrarot',
+    text: 'Die App kann jetzt beides: <b>Einschalten per Infrarot</b> (Code ' + irPowerCode() + ') und <b>alles andere übers WLAN</b> – ohne Zielen, mit Sendername und Lautstärke. Jetzt umstellen?',
+    cancelText: 'Bei Infrarot bleiben', okText: 'Ja, umstellen',
+    onOk: function () { setConn('wlan'); } });
 }
 
 })();

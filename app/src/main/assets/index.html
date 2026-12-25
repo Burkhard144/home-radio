@@ -652,12 +652,14 @@ function showOffline() {
 }
 
 /* ================= WLAN: Quellen und Favoriten aus dem Radio ================= */
+var SRCS = [];
 function loadSources() {
   netReq('/list?id=1&start=1&count=50', { timeout: 5000, done: function (code, body) {
     var box = $('srcList');
     var list = items(body).filter(function (it) {
       return it.id && it.name && !/konfig|config|einstell|setting|information|system|lang|sprache/i.test(it.name);
     });
+    if (code === 200 && list.length) SRCS = list;
     if (code !== 200 || !list.length) {
       box.innerHTML = '<div class="empty">' + (code === 200 ? 'Das Radio hat keine Quellen gemeldet.' : 'Keine Verbindung.') +
         ' Die Taste „Modus“ oben schaltet trotzdem um.</div>';
@@ -677,21 +679,63 @@ function loadSources() {
 /* ---- Favoriten im Radio (Internetradio, Liste 75) ---- */
 var FAVS = [], favEdit = false, favMsg = 'Wird geladen …';
 function displayName(n) { return (S.favAlias && S.favAlias[n]) || n; }
+var FAV_RAW = '';
+function parseFavs(body) {
+  return items(body).filter(function (it) { return it.id && it.name && !/empty/i.test(it.status); })
+    .map(function (it) { return { id: it.id, name: it.name, idx: parseInt(String(it.id).split('_').pop(), 10) }; });
+}
 function loadFavs(fn) {
-  netReq('/list?id=75&start=1&count=99', { timeout: 6000, done: function (code, body) {
-    if (code !== 200) { FAVS = []; favMsg = 'Keine Verbindung zum Radio.'; renderFavs(); if (fn) fn(false); return; }
-    FAVS = items(body).filter(function (it) { return it.id && it.name && !/empty/i.test(it.status); })
-      .map(function (it) { return { id: it.id, name: it.name, idx: parseInt(String(it.id).split('_').pop(), 10) }; });
-    favMsg = 'Noch keine Internetradio-Favoriten. Tippe unten auf „Sender suchen“, um welche zu speichern.';
-    renderFavs();
-    if (fn) fn(true);
-  } });
+  var all = [], seen = {};
+  function add(list) { var n = 0; list.forEach(function (f) { if (!seen[f.id]) { seen[f.id] = 1; all.push(f); n++; } }); return n; }
+  function done(ok, msg) { FAVS = all; favMsg = msg; renderFavs(); if (fn) fn(ok); }
+  FAV_RAW = '';
+  (function page(start) {
+    netReq('/list?id=75&start=' + start + '&count=20', { timeout: 6000, done: function (code, body) {
+      if (code !== 200) { done(false, 'Keine Verbindung zum Radio.'); return; }
+      if (start === 1) FAV_RAW = 'Liste 75: ' + body;
+      var returned = items(body).length, total = parseInt(tag(body, 'item_total'), 10) || 0;
+      var fresh = add(parseFavs(body));
+      if (fresh > 0 && returned > 0 && start + returned <= total && start < 200) { page(start + returned); return; }
+      if (all.length) { done(true, ''); return; }
+      /* nichts in Liste 75: die Schnellwahl-Liste des Radios fragen */
+      netReq('/hotkeylist', { timeout: 6000, done: function (c2, b2) {
+        if (c2 === 200) { FAV_RAW += '\n\nSchnellwahl: ' + b2; add(parseFavs(b2)); }
+        done(true, all.length ? '' : 'none');
+      } });
+    } });
+  })(1);
+}
+function internetSourceId() {
+  for (var i = 0; i < SRCS.length; i++) if (/internet/i.test(SRCS[i].name)) return SRCS[i].id;
+  return '52';
 }
 function renderFavs() {
   var box = $('favList');
   box.classList.toggle('editing', favEdit);
   $('btnFavEdit').textContent = favEdit ? '✓ Fertig' : '✎ Bearbeiten';
-  if (!FAVS.length) { box.innerHTML = '<div class="empty" style="grid-column:1/-1">' + favMsg + '</div>'; return; }
+  if (!FAVS.length) {
+    if (favMsg !== 'none') { box.innerHTML = '<div class="empty" style="grid-column:1/-1">' + favMsg + '</div>'; return; }
+    var failed = /FAIL|INVALID/i.test(FAV_RAW);
+    box.innerHTML = '<div class="empty" style="grid-column:1/-1">Das Radio meldet keine Internetradio-Favoriten.' +
+      (failed ? ' Es hat die Abfrage abgelehnt – das passiert meist, wenn gerade <b>DAB oder UKW</b> läuft. Die Liste gibt es nur im Internetradio-Modus.' : '') +
+      '</div><div class="srcs" style="grid-column:1/-1;margin-top:10px">' +
+      '<button class="sbtn blue" id="favToNet">Internetradio einschalten und neu laden</button>' +
+      '<button class="sbtn" id="favRaw">Antwort des Radios zeigen</button></div>';
+    $('favToNet').onclick = function () {
+      if (!needOnline()) return;
+      flash('📶 Wechsle zu Internetradio …');
+      netReq('/gochild?id=' + encodeURIComponent(internetSourceId()), { done: function () {
+        refreshNameSoon();
+        setTimeout(function () { loadFavs(); }, 2500);
+      } });
+    };
+    $('favRaw').onclick = function () {
+      modal({ title: 'Antwort des Radios', text: '<span style="font-size:12.5px;word-break:break-all">' +
+        esc(FAV_RAW.replace(/\s+/g, ' ').substring(0, 700) || '(leer)') + '</span><br><br>Mach davon ein Bildschirmfoto für Claude.',
+        cancelText: false, okText: 'OK' });
+    };
+    return;
+  }
   var h = '';
   FAVS.forEach(function (f, i) {
     var alias = S.favAlias && S.favAlias[f.name];
@@ -1295,7 +1339,9 @@ var DIAG = [
   ['Anmelden (init)', '/init?language=de'],
   ['Status', '/background_play_status'],
   ['Wiedergabe', '/playinfo'],
-  ['Gerätename', '/irdevice.xml']
+  ['Gerätename', '/irdevice.xml'],
+  ['Favoriten (Liste 75)', '/list?id=75&start=1&count=20'],
+  ['Favoriten (Schnellwahl)', '/hotkeylist']
 ];
 function runDiag() {
   if (!S.ip) { flash('⚠ Erst eine Adresse eingeben oder suchen'); return; }
@@ -1309,7 +1355,7 @@ function runDiag() {
       var r = res[i];
       h += '<div class="krow"><div class="kl">' + (r ? (r.code === 200 ? '✅ ' : '❌ ') : '⏳ ') + esc(d[0]) +
         '<span class="kc' + (r && r.code !== 200 ? ' none' : '') + '">' + (r ? 'HTTP ' + r.code + ' · ' + r.ms + ' ms · ' + errText(r.code, r.body) : 'läuft …') + '</span>' +
-        (r && r.body ? '<span class="kc" style="font-weight:400;opacity:.8;word-break:break-all">' + esc(String(r.body).replace(/\s+/g, ' ').substring(0, 160)) + '</span>' : '') +
+        (r && r.body ? '<span class="kc" style="font-weight:400;opacity:.8;word-break:break-all">' + esc(String(r.body).replace(/\s+/g, ' ').substring(0, i >= 4 ? 400 : 160)) + '</span>' : '') +
         '</div></div>';
     });
     if (done) h += '<p class="hint">Mach bitte ein Bildschirmfoto von dieser Seite, falls es nicht klappt.</p>' +
